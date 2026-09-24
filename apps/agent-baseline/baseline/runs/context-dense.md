@@ -1,3 +1,11 @@
+<!--
+  The context arm 2 was actually given, kept as evidence rather than as a
+  template. Do not regenerate it: `describe --dense` has changed since — it now
+  lists a prop's legal values where this records `variant:enum` — so rewriting
+  this file would misstate what produced the recorded result. A fresh run gets
+  fresh context, and its own copy of this.
+-->
+
 # HvInput
 
 import { HvInput } from "@pentaho/uikit-react-core";

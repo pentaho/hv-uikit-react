@@ -28,6 +28,7 @@ Whether it holds to its own rules is checkable, not asserted:
 ```bash
 npm run spike:score apps/agent-baseline/src        # 0 off-system findings
 npx uikit-cli validate apps/agent-baseline/src     # no invalid props, no dead classes
+npm run test -w apps/agent-baseline                # the scorer's own calibration
 ```
 
 ## Layout
@@ -42,9 +43,8 @@ Everything the 7482 measurement needs is in this app:
 | `baseline/runs/`    | recorded arm outputs                             |
 | `baseline/*.md`     | method and results                               |
 
-The extraction pipeline that builds the component descriptions stays in
-`scripts/spike`, because its output goes to `packages/cli` and has nothing to do
-with this app.
+The component descriptions this app's arms are given come from elsewhere:
+`packages/cli` generates them as its build step. Nothing here produces them.
 
 ## Baseline review
 

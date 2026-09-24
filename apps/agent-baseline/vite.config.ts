@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import unoCSS from "unocss/vite";
-/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 
 import { score } from "./baseline/score.ts";
@@ -63,6 +62,9 @@ export default defineConfig({
       // that resolve to the v7 package so the output fails where it actually
       // fails — on `HvTextField`, which v7 removed — rather than on a missing
       // package, which would hide the interesting error behind a boring one.
+      //
+      // Both v7 packages are dependencies for this reason, not because the app
+      // imports them directly: they are what the aliases resolve to.
       {
         find: /^@hitachivantara\/uikit-react-(.*)$/,
         replacement: "@pentaho/uikit-react-$1",
