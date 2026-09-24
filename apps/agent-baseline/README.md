@@ -14,8 +14,9 @@ that as a limit: with no existing code to imitate, the run was cleaner than any
 real repository. Product code is not a blank page — it has a house style, and an
 agent copies what it finds.
 
-So this app is a small but real console: a shell with navigation, a KPI overview,
-a filterable table, and a settings form. It uses utility classes and theme tokens
+So this app is a small but real console: an `HvHeader` and an
+`HvVerticalNavigation` around a KPI overview, a filterable table, and a settings
+form. It uses utility classes and theme tokens
 throughout, never literal colours or spacing. That is the style an agent writing
 into `src/product/` has to pick up on, and the thing a scenario can now be wrong
 about.
@@ -30,6 +31,22 @@ npm run spike:score apps/agent-baseline/src        # 0 off-system findings
 npx uikit-cli validate apps/agent-baseline/src     # no invalid props, no dead classes
 npm run test -w apps/agent-baseline                # the scorer's own calibration
 ```
+
+### Why not `@pentaho/app-shell-ui`
+
+The shell is built from `HvHeader` and `HvVerticalNavigation` — the same two
+components app-shell renders under `navigationMode: "TOP_AND_LEFT"` — rather
+than from app-shell itself.
+
+`HvAppShell` composes separately deployed apps, registered by URL, and its
+layout needs seven providers around it (router, i18n, helmet, layout,
+navigation, shell, theme). This app is a single local page set whose whole job
+is to be ordinary code an agent reads and imitates. Hosting it inside a
+micro-frontend runtime would make the plumbing the most prominent thing here,
+and the plumbing is not what anyone is meant to copy.
+
+A product that genuinely composes remote apps should use app-shell. This is not
+one.
 
 ## Layout
 
@@ -48,8 +65,12 @@ The component descriptions this app's arms are given come from elsewhere:
 
 ## Baseline review
 
-`src/review/` renders each recorded arm for a scenario side by side, with its
-findings by category.
+`src/review/` opens on a matrix of every scenario against every arm, so the
+shape of the experiment — including how much of it is still unrecorded — is
+visible before any one cell is. Picking a scenario renders its arms side by
+side, each with what the scorer found in it: category, line and detail, not a
+count. Ten `stale-api` and ten `raw-element` are the same number and different
+problems, and only the detail says which.
 
 The scores come from [`baseline/score.ts`](baseline/score.ts), executed in Node by a
 Vite plugin and passed to the browser as `virtual:baseline-scores` — the same
