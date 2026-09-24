@@ -10,7 +10,14 @@
     "apps",
     "docs",
     "packages",
-    "templates"
+    "templates",
+    "scripts"
   ],
-  "exclude": ["node_modules", "**/dist", "packages/*/package"]
+  "exclude": [
+    "node_modules",
+    "**/dist",
+    "packages/*/package",
+    "apps/agent-baseline/baseline/fixtures",
+    "apps/agent-baseline/baseline/runs"
+  ]
 }

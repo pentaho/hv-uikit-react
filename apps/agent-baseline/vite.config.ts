@@ -1,0 +1,71 @@
+import fs from "node:fs";
+import path from "node:path";
+import react from "@vitejs/plugin-react";
+import unoCSS from "unocss/vite";
+import { defineConfig, type Plugin } from "vite";
+
+import { scoreFile } from "./baseline/score.ts";
+
+const RUNS = path.resolve(import.meta.dirname, "baseline/runs");
+const VIRTUAL = "virtual:baseline-scores";
+
+/**
+ * Score every recorded run in Node and hand the result to the browser.
+ *
+ * The viewer shows the same numbers `npm run spike:score` prints because it runs
+ * the same function — not a reimplementation of it. A second scorer written for
+ * the browser could disagree with the first, and then neither could be trusted.
+ */
+function baselineScores(): Plugin {
+  const collect = () => {
+    const out: Record<string, unknown[]> = {};
+    if (!fs.existsSync(RUNS)) return out;
+    for (const arm of fs.readdirSync(RUNS)) {
+      const dir = path.join(RUNS, arm);
+      if (!fs.statSync(dir).isDirectory()) continue;
+      for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".tsx")))
+        out[`${arm}/${file}`] = scoreFile(path.join(dir, file));
+    }
+    return out;
+  };
+
+  return {
+    name: "baseline-scores",
+    resolveId: (id) => (id === VIRTUAL ? `\0${VIRTUAL}` : undefined),
+    load(id) {
+      if (id !== `\0${VIRTUAL}`) return undefined;
+      return `export default ${JSON.stringify(collect())}`;
+    },
+    configureServer(server) {
+      // Re-score when a run changes, so the viewer never shows a stale number.
+      server.watcher.add(RUNS);
+      server.watcher.on("all", (_e, file) => {
+        if (!file.startsWith(RUNS)) return;
+        const mod = server.moduleGraph.getModuleById(`\0${VIRTUAL}`);
+        if (mod) server.moduleGraph.invalidateModule(mod);
+        server.ws.send({ type: "full-reload" });
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  resolve: {
+    conditions: ["@uikit/source"],
+    alias: [
+      // Arm 1 writes `@hitachivantara/*` from v6 training data. Aliasing makes
+      // that resolve to the v7 package so the output fails where it actually
+      // fails — on `HvTextField`, which v7 removed — rather than on a missing
+      // package, which would hide the interesting error behind a boring one.
+      {
+        find: /^@hitachivantara\/uikit-react-(.*)$/,
+        replacement: "@pentaho/uikit-react-$1",
+      },
+      {
+        find: /^@hitachivantara\/uikit-styles$/,
+        replacement: "@pentaho/uikit-styles",
+      },
+    ],
+  },
+  plugins: [unoCSS(), react(), baselineScores()],
+});

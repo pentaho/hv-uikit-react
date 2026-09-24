@@ -1,0 +1,101 @@
+# agent-baseline
+
+The target an agent writes into during an HVUIKIT-7482 run, and the viewer that
+renders each arm beside its score.
+
+```bash
+npm run dev -w apps/agent-baseline
+```
+
+## Why it has a product in it
+
+The first baseline ran against an empty project, and [`baseline/results.md`](baseline/results.md) records
+that as a limit: with no existing code to imitate, the run was cleaner than any
+real repository. Product code is not a blank page — it has a house style, and an
+agent copies what it finds.
+
+So this app is a small but real console: a shell with navigation, a KPI overview,
+a filterable table, and a settings form. It uses utility classes and theme tokens
+throughout, never literal colours or spacing. That is the style an agent writing
+into `src/product/` has to pick up on, and the thing a scenario can now be wrong
+about.
+
+It is deliberately not a showcase of every component. It is the amount of UI
+needed for "write a form panel that fits this app" to be a real instruction.
+
+Whether it holds to its own rules is checkable, not asserted:
+
+```bash
+npm run spike:score apps/agent-baseline/src        # 0 off-system findings
+npx uikit-cli validate apps/agent-baseline/src     # no invalid props, no dead classes
+```
+
+## Layout
+
+Everything the 7482 measurement needs is in this app:
+
+| Path                | What it is                                       |
+| ------------------- | ------------------------------------------------ |
+| `src/product/`      | the surface an agent writes into                 |
+| `src/review/`       | the viewer, and the scenario and arm definitions |
+| `baseline/score.ts` | the scorer, shared with `npm run spike:score`    |
+| `baseline/runs/`    | recorded arm outputs                             |
+| `baseline/*.md`     | method and results                               |
+
+The extraction pipeline that builds the component descriptions stays in
+`scripts/spike`, because its output goes to `packages/cli` and has nothing to do
+with this app.
+
+## Baseline review
+
+`src/review/` renders each recorded arm for a scenario side by side, with its
+findings by category.
+
+The scores come from [`baseline/score.ts`](baseline/score.ts), executed in Node by a
+Vite plugin and passed to the browser as `virtual:baseline-scores` — the same
+function `npm run spike:score` calls. A second scorer written for the browser
+could disagree with the first, and then neither could be trusted.
+
+Runs are read straight off disk from `baseline/runs/<arm>/<n>-<slug>.tsx`,
+so an arm nobody has recorded shows as missing rather than as a gap the reader
+has to notice on their own.
+
+### What the viewer shows that a number does not
+
+Scenario 1, arm 1 scores one `stale-api` finding — the same weight as any other
+single finding. Rendered, it does not appear at all: it imports `HvTextField`,
+which v7 removed.
+
+Scenario 2, arm 1 scores ten. Rendered, the three columns wrap to two-then-one,
+because `xs`/`sm`/`md` are v6 props that v7 ignores silently.
+
+Neither is visible in the numbers. Both are obvious on screen.
+
+## Recording an arm
+
+Give a fresh agent one scenario with the context for the arm under test, and have
+it write the component to `baseline/runs/<arm>/<n>-<slug>.tsx`. The viewer picks
+it up on save, scored.
+
+The method — what makes a scenario usable, which components it leans on, and how
+to read the result — is in
+[`baseline/scenarios.md`](baseline/scenarios.md).
+
+## Two things to know before trusting what you see
+
+**v6-scope imports are aliased.** Arm 1 writes `@hitachivantara/*` from training
+data. Vite maps that to the `@pentaho/*` package so the output fails where it
+really fails — on a component v7 removed — instead of on a missing package, which
+would hide the interesting error behind a boring one. Nothing else is patched:
+the code runs as written.
+
+**There is no `build` script, on purpose.** A recorded arm is not guaranteed to
+compile, and arm 1 does not. Bundling it is a hard error rather than something an
+error boundary can catch, so a `build` script here would put a deliberate failure
+into `lerna run build`, which CI runs. In dev the same failure is caught and
+displayed.
+
+For the same reason `baseline/runs` and `baseline/fixtures` are excluded from the
+root `tsconfig.json`. The rest of this app — `src/` and the scorer — is covered by
+`npm run typecheck` as usual; it is only the recorded output that must be allowed
+to be wrong, since being wrong is what it records.

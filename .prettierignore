@@ -2,3 +2,6 @@ CHANGELOG.md
 
 # Generated
 packages/cli/src/descriptions
+
+# Recorded agent output. Reformatting it would edit the artefact being measured.
+apps/agent-baseline/baseline/runs

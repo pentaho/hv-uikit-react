@@ -45,5 +45,6 @@
         "react-hooks/rules-of-hooks": "off"
       }
     }
-  ]
+  ],
+  "ignorePatterns": ["apps/agent-baseline/baseline/runs/**"]
 }

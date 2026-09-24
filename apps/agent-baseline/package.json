@@ -1,0 +1,26 @@
+{
+  "name": "agent-baseline",
+  "description": "HVUIKIT-7482 — product surface an agent writes into, and a viewer that renders each baseline arm beside its score.",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@pentaho/uikit-react-core": "*",
+    "@pentaho/uikit-react-icons": "*",
+    "@pentaho/uikit-styles": "*",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@pentaho/uikit-uno-preset": "*",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^5.4.2",
+    "unocss": "^66.4.2",
+    "vite": "^8.0.12"
+  }
+}
