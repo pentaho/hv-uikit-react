@@ -35,6 +35,18 @@
     "inquirer": "^9.1.4",
     "node-plop": "^0.32.3"
   },
+  "peerDependencies": {
+    "@unocss/config": ">=66",
+    "@unocss/core": ">=66"
+  },
+  "peerDependenciesMeta": {
+    "@unocss/config": {
+      "optional": true
+    },
+    "@unocss/core": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/fs-extra": "^11.0.1",
     "cpy-cli": "^5.0.0",
