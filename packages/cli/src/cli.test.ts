@@ -1,33 +1,26 @@
 /**
- * HVUIKIT-7481 — Tier 1 checks for the component-context pipeline.
+ * What the CLI serves, and what it refuses.
  *
- * These test that the machinery works: that authored guidance survives the chain
- * from `<C>.doc.ts` to what the CLI serves, that nothing leaks to consumers, and
- * that the output cannot mislead. They do NOT test whether the context helps an
- * agent — that is HVUIKIT-7482.
+ * These cover the chain from an authored `<C>.doc.ts` to the text an agent
+ * receives, and the two checks `validate` runs. They do not test whether the
+ * context helps an agent — that is measured in `apps/agent-baseline`.
  *
- * Node's built-in runner, so this adds no dependency:
- *   npm run spike:describe   # build the index first
- *   npm run spike:test
- *
- * Most assertions read the generated index or call `render()` in process. Only
- * the CLI-contract suite spawns the CLI, which costs ~4s a call.
+ * The index is generated, so `pretest` builds it first.
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { before, describe as suite, test } from "node:test";
+import { beforeAll, describe as suite, test } from "vitest";
 
-import { score, scoreFile } from "../../apps/agent-baseline/baseline/score.ts";
-import { createClassChecker } from "../../packages/cli/src/classes.js";
-import { validateSource } from "../../packages/cli/src/validate.js";
-import { describe as describeComponent } from "./describe.ts";
-import { render, shortType } from "./render.ts";
+import { describe as describeComponent } from "../build/describe.ts";
+import { render, shortType } from "../build/render.ts";
+import { createClassChecker } from "./classes.js";
+import { validateSource } from "./validate.js";
 
-const DESCRIPTIONS = "packages/cli/src/descriptions";
-const CLI = "packages/cli/src/index.js";
-const GRID_DOC = "packages/core/src/Grid/Grid.doc.ts";
+const DESCRIPTIONS = "src/descriptions";
+const CLI = "src/index.js";
+const GRID_DOC = "../core/src/Grid/Grid.doc.ts";
 
 const served = (name: string, dense = false) =>
   fs.readFileSync(
@@ -35,10 +28,10 @@ const served = (name: string, dense = false) =>
     "utf8",
   );
 
-before(() => {
+beforeAll(() => {
   assert.ok(
     fs.existsSync(`${DESCRIPTIONS}/index.json`),
-    "index missing — run `npm run spike:describe` first",
+    "index missing — run `npm run build -w packages/cli` first",
   );
 });
 
@@ -65,30 +58,6 @@ suite("chain integrity", () => {
       );
     });
   }
-});
-
-suite("schema", () => {
-  test("rejects a decision status outside the allowed set", () => {
-    const original = fs.readFileSync(GRID_DOC, "utf8");
-    try {
-      fs.writeFileSync(
-        GRID_DOC,
-        original.replace('status: "current"', 'status: "not-a-status"'),
-      );
-      let rejected = false;
-      try {
-        execFileSync("npx", ["tsc", "--noEmit"], { stdio: "pipe" });
-      } catch {
-        rejected = true;
-      }
-      assert.ok(
-        rejected,
-        "tsc accepted an invalid status — schema not enforced",
-      );
-    } finally {
-      fs.writeFileSync(GRID_DOC, original);
-    }
-  });
 });
 
 suite("archived decisions", () => {
@@ -118,22 +87,6 @@ suite("archived decisions", () => {
     } finally {
       fs.writeFileSync(GRID_DOC, original);
     }
-  });
-});
-
-suite("packaging", () => {
-  test("doc files never reach consumers", () => {
-    const listing = execFileSync(
-      "npm",
-      ["pack", "--dry-run", "-w", "@pentaho/uikit-react-core"],
-      { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
-    );
-    assert.ok(!/\.doc\./.test(listing), "a .doc file is being published");
-  });
-
-  test("the doc schema is not part of the public API", () => {
-    const index = fs.readFileSync("packages/core/src/index.ts", "utf8");
-    assert.ok(!index.includes("types/doc"));
   });
 });
 
@@ -206,88 +159,8 @@ suite("cli contract", () => {
     assert.equal(run(["Butt"]), 1));
 });
 
-suite("off-system scorer", () => {
-  const FIXTURES = "apps/agent-baseline/baseline/fixtures";
-
-  test("on-system code scores zero", async () => {
-    const { total, findings } = await score([`${FIXTURES}/on-system.tsx`]);
-    assert.equal(total, 0, `false positives: ${JSON.stringify(findings)}`);
-  });
-
-  test("off-system code is caught in every category", async () => {
-    const { byCategory } = await score([`${FIXTURES}/off-system.tsx`]);
-    // each category must fire, otherwise a whole class of departure is invisible
-    for (const c of [
-      "raw-color",
-      "raw-spacing",
-      "raw-element",
-      "dead-class",
-      "unsupported",
-      "stale-api",
-    ])
-      assert.ok(byCategory[c] > 0, `category never fired: ${c}`);
-  });
-
-  test("stale-api is counted separately from missing context", async () => {
-    const { byCategory } = await score([`${FIXTURES}/off-system.tsx`]);
-    // conflating the two would overstate what better context can fix
-    assert.ok(byCategory["stale-api"] > 0);
-    assert.ok(byCategory["raw-element"] > 0);
-  });
-
-  test("prose mentioning a dimension is not hardcoded spacing", () => {
-    // The scorer reads every string in the file. A description saying "24px
-    // gutters" is text the component never renders as spacing, and counting it
-    // inflates a score with prose. A literal that *is* a dimension still counts.
-    const f = `${FIXTURES}/dimension-prose.tsx`;
-    const spacing = (src: string) => {
-      fs.writeFileSync(f, src);
-      try {
-        return scoreFile(f).filter((x) => x.category === "raw-spacing").length;
-      } finally {
-        fs.unlinkSync(f);
-      }
-    };
-    assert.equal(
-      spacing('export const brief = "a layout with 24px gutters";\n'),
-      0,
-    );
-    assert.equal(
-      spacing('export const C = () => <div style={{ padding: "24px" }} />;\n'),
-      1,
-    );
-    assert.equal(
-      spacing('export const C = () => <div style={{ margin: "0 16px" }} />;\n'),
-      1,
-    );
-  });
-
-  test("a token with a fallback is not a raw colour", () => {
-    const f = `${FIXTURES}/token-fallback.tsx`;
-    fs.writeFileSync(
-      f,
-      'export const s = { color: "var(--uikit-colors-negative, #c62828)" };\n',
-    );
-    try {
-      assert.deepEqual(scoreFile(f), []);
-    } finally {
-      fs.unlinkSync(f);
-    }
-  });
-
-  test("utility classes are not hardcoded spacing", () => {
-    const f = `${FIXTURES}/utility-class.tsx`;
-    fs.writeFileSync(f, 'export const C = () => <div className="h-24px" />;\n');
-    try {
-      assert.deepEqual(scoreFile(f), []);
-    } finally {
-      fs.unlinkSync(f);
-    }
-  });
-});
-
 suite("uikit-cli init --agents", () => {
-  const TMP = "apps/agent-baseline/baseline/.init-tmp";
+  const TMP = "src/.init-tmp";
 
   const run = (args: string[]): number | undefined => {
     try {
@@ -394,7 +267,7 @@ suite("validate: rules derive from the types", () => {
   test("no rule is written by hand", () => {
     // Structural guard for the decision: if a legal value ever appears as a
     // literal in the command, it can drift from the type that defines it.
-    const src = fs.readFileSync("packages/cli/src/validate.js", "utf8");
+    const src = fs.readFileSync("src/validate.js", "utf8");
     const all = new Set(
       Object.values(enums()).flatMap((props) => Object.values(props).flat()),
     );
@@ -420,7 +293,7 @@ suite("validate: rules derive from the types", () => {
             offenders.push(`${full}: ${f.component} ${f.prop}="${f.value}"`);
       }
     };
-    walk("packages/core/src");
+    walk("../core/src");
     assert.deepEqual(offenders, []);
   });
 });
@@ -499,7 +372,7 @@ suite("validate: utility classes", () => {
             offenders.push(`${f.file}: ${f.token}`);
       }
     };
-    await walk("apps/agent-baseline/src");
+    await walk("../../apps/agent-baseline/src");
     assert.deepEqual(offenders, []);
   });
 });

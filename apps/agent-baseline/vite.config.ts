@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import unoCSS from "unocss/vite";
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 
 import { score } from "./baseline/score.ts";
@@ -73,4 +74,9 @@ export default defineConfig({
     ],
   },
   plugins: [unoCSS(), react(), baselineScores()],
+  test: {
+    environment: "node",
+    include: ["baseline/**/*.test.ts"],
+    testTimeout: 30_000,
+  },
 });

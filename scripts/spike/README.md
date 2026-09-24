@@ -1,44 +1,45 @@
 # Agent-context spike
 
-Research scaffolding for HVUIKIT-7481 and HVUIKIT-7482. Everything here is
-deletable: the parts intended to survive already live in their real homes.
+Research record for HVUIKIT-7481 and HVUIKIT-7482. The code that came out of it
+has moved to the packages that own it; what is left here is the reasoning.
 
-## Where things are
+## Where things went
 
-| Lives here (spike, deletable)                            | Lives in the repo proper (durable)                          |
-| -------------------------------------------------------- | ----------------------------------------------------------- |
-| `describe.ts` — extract props, classes, tokens, examples | `packages/core/src/types/doc.ts` — the doc schema           |
-| `render.ts` — turn that into agent-facing markdown       | `packages/core/src/*/<C>.doc.ts` — authored guidance        |
-| `build-index.ts` — generate the shippable index          | `packages/cli/src/describe.js` — the `describe` command     |
-| `spike.test.ts` — Tier 1 checks                          | `packages/cli/src/validate.js` — the `validate` command     |
-| `memory/` — retrievability test over the decision corpus | `apps/agent-baseline` — the 7482 app, scorer, runs, results |
+| Was here                   | Lives in                                              |
+| -------------------------- | ----------------------------------------------------- |
+| `describe.ts`, `render.ts` | `packages/cli/build` — the CLI's build step           |
+| `build-index.ts`           | `packages/cli/build/index.ts`, run by `npm run build` |
+| `spike.test.ts`            | split across the packages it tested (below)           |
+| `baseline/`                | `apps/agent-baseline` — scorer, runs, scenarios       |
 
-The split is deliberate. If the approach is adopted, only `build-index.ts` needs
-a new home — it becomes a build step in `packages/cli`, since that is where its
-output already goes. The rest is research and can be dropped.
+The tests moved with the code they cover, so they run in CI rather than only
+when somebody remembers:
 
-Everything the HVUIKIT-7482 measurement needs — the scorer, the recorded runs,
-the scenario definitions and the results — lives with the app that runs it, in
-`apps/agent-baseline`. It has to be a workspace app to resolve `@pentaho/*`, so
-it cannot live here; it is private, has no `build` script, and CI names the apps
-it builds, so nothing picks it up. What stays here is the pipeline that feeds the
-CLI, which the app does not use.
+| Tests                                        | Run by                                |
+| -------------------------------------------- | ------------------------------------- |
+| `packages/cli/src/cli.test.ts`               | `npm test` (lerna)                    |
+| `packages/core/src/types/doc.test.ts`        | `npm test` (lerna)                    |
+| `apps/agent-baseline/baseline/score.test.ts` | a named step — apps are outside lerna |
+
+What remains in this directory is deletable: the decision record, the
+retrievability experiment, and this file.
 
 ## Commands
 
 ```bash
-npm run spike:describe            # build the index into packages/cli/src/descriptions
-npm run spike:test                # Tier 1 checks (needs the index)
-npm run spike:score <path>        # count off-system findings in generated code
-npx uikit-cli describe <C>        # what an agent actually calls
+npm run build -w packages/cli      # generate the description index
+npm test                           # includes the CLI and doc-file checks
+npm run test -w apps/agent-baseline  # the scorer's calibration
+npm run spike:score <path>         # count off-system findings in generated code
+npm run dev -w apps/agent-baseline # the target app, and each arm beside its score
+
+npx uikit-cli describe <C>         # what an agent actually calls
 npx uikit-cli describe <C> --dense
-npx uikit-cli init --agents       # bundle the context into a consuming project
-npx uikit-cli validate <paths>    # prop values vs the types, classes vs the UnoCSS config
-npm run dev -w apps/agent-baseline  # the target app, and each arm beside its score
+npx uikit-cli init --agents        # bundle the context into a consuming project
+npx uikit-cli validate <paths>     # prop values vs the types, classes vs the UnoCSS config
 ```
 
-The index is generated, gitignored, and must be built before the CLI or the tests
-will work.
+The index is generated and gitignored; `pretest` builds it before the CLI tests.
 
 ## Reading order
 

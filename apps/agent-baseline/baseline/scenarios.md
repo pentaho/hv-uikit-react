@@ -33,7 +33,7 @@ Every scenario is run once per arm, changing only the context. Generate into
 arm nobody has recorded as missing.
 
 ```bash
-npm run spike:describe             # build the index
+npm run build -w packages/cli      # generate the description index
 npm run dev -w apps/agent-baseline # render and score every recorded arm
 npm run spike:score apps/agent-baseline/baseline/runs/<arm>   # the same numbers, in CI form
 ```

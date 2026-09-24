@@ -12,12 +12,12 @@ import path from "node:path";
 import rdt from "react-docgen-typescript";
 import ts from "typescript";
 
-import type { HvComponentDoc } from "../../packages/core/src/types/doc.ts";
+import type { HvComponentDoc } from "../../core/src/types/doc.ts";
 
-const CORE = "packages/core/src";
+const CORE = path.resolve(import.meta.dirname, "../../core/src");
 const DOCS = "apps/docs/src/content/components";
 
-const parser = rdt.withCustomConfig("./tsconfig.json", {
+const parser = rdt.withCustomConfig(path.resolve(import.meta.dirname, "../../../tsconfig.json"), {
   shouldExtractLiteralValuesFromEnum: true,
   shouldRemoveUndefinedFromOptional: true,
   propFilter: (p) => !p.parent || !/node_modules/.test(p.parent.fileName),

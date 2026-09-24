@@ -4,8 +4,10 @@ Decisions, trade-offs and risks for giving agents enough UI Kit context to write
 on-system code. Each decision was tested against this repository rather than
 chosen on paper; the evidence is cited so it can be re-checked.
 
-Status of this document: spike output. If the approach is adopted it should move
-to `docs/`, under review, next to the code it describes.
+Status of this document: spike output, kept as the record of why. The code it
+describes has been adopted — extraction is `packages/cli`'s build step, and the
+checks run in CI from the packages they cover. This file should move to `docs/`,
+under review, when someone owns it there.
 
 ---
 

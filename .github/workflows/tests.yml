@@ -56,6 +56,11 @@ jobs:
       - name: Run Test
         run: npm run test
 
+      # Apps sit outside the lerna scope `npm run test` covers. This one holds
+      # the HVUIKIT-7482 scorer, whose calibration is checked like any other test.
+      - name: Run App Tests
+        run: npm run test -w apps/agent-baseline
+
   storybook:
     # storybook runs a11y and component tests
     name: Storybook Tests

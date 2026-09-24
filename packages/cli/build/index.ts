@@ -1,8 +1,8 @@
 /**
- * HVUIKIT-7481 spike — build a shippable description index.
+ * Build the component description index this CLI serves.
  *
- * Extraction needs TypeScript sources, which are not published. So descriptions
- * are generated here (build time) and the CLI serves the result at runtime.
+ * Extraction needs the TypeScript sources, which the published package does not
+ * ship. So descriptions are generated here at build time and served at runtime.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -10,8 +10,8 @@ import path from "node:path";
 import { describe } from "./describe.ts";
 import { render } from "./render.ts";
 
-const CORE = "packages/core/src";
-const OUT = "packages/cli/src/descriptions";
+const CORE = path.resolve(import.meta.dirname, "../../core/src");
+const OUT = path.resolve(import.meta.dirname, "../src/descriptions");
 
 const components = fs
   .readdirSync(CORE)
