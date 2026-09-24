@@ -24,6 +24,14 @@ const SCANNED = /\.(tsx|jsx)$/;
  */
 const STRING_VALUE = /[:=]\s*(?:"([^"\n]*)"|'([^'\n]*)')/g;
 
+/**
+ * The namespace part of a rule's pattern: `bg` from `^bg-(.+)$`, and both of
+ * `rounded` and `rd` from `^(?:border-|b-)?(?:rounded|rd)-…`. Leading optional
+ * groups are skipped, since they qualify the namespace rather than being it.
+ */
+const RULE_PREFIX =
+  /^\^(?:\(\?:[^()]*\)\?)*(?:\(\?:([a-z|-]+)\)|([a-z][a-z-]*))/;
+
 const tokensIn = (text) =>
   text
     // interpolations: their value is not knowable here
@@ -38,6 +46,31 @@ const namespace = (token) => token.split("-")[0];
 const escapeRe = (s) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
+ * Every namespace the preset can generate, read off its own rules.
+ *
+ * This is what separates a mistake from a choice: `text-md` is worth reporting
+ * because `text` is a namespace the preset owns, while `nextra-code` is a class
+ * someone wrote on purpose and `nextra` is not. Taking it from the rules rather
+ * than from the surrounding code means a single generated file is judged the
+ * same as a whole project — and that no allow-list has to be maintained.
+ */
+function ruleNamespaces(config) {
+  const found = new Set();
+  for (const rule of config.rulesDynamic ?? []) {
+    const re = Array.isArray(rule) ? rule[0] : undefined;
+    const m = re instanceof RegExp ? RULE_PREFIX.exec(re.source) : null;
+    if (!m) continue;
+    for (const part of (m[1] ?? m[2]).split("|"))
+      if (part) found.add(part.replace(/-$/, ""));
+  }
+  for (const key of Object.keys(config.rulesStaticMap ?? {})) {
+    const i = key.indexOf("-");
+    if (i > 0) found.add(key.slice(0, i));
+  }
+  return found;
+}
+
+/**
  * Prefixes owned by the icon preset, read from the config rather than assumed.
  *
  * Icon utilities are resolved from icon collections when the bundler runs and do
@@ -49,14 +82,7 @@ const iconPrefixes = (config) =>
     .filter((p) => p?.name === "@unocss/preset-icons")
     .map((p) => p.options?.prefix ?? "i-");
 
-/**
- * A checker bound to the project's config, or null when there is none.
- *
- * Collection and reporting are separate because the decision needs the whole
- * run: a token is only worth reporting if the project uses that namespace
- * successfully elsewhere. `nextra-code` is a class someone wrote on purpose;
- * `text-md` is a mistake, and the difference is that `text-sm` resolves.
- */
+/** A checker bound to the project's config, or null when there is none. */
 export async function createClassChecker(cwd = process.cwd()) {
   let config;
   let uno;
@@ -73,14 +99,14 @@ export async function createClassChecker(cwd = process.cwd()) {
     return null;
   }
 
+  const known = ruleNamespaces(uno.config);
   const skipped = iconPrefixes(config);
   const skip = (token) => skipped.some((prefix) => token.startsWith(prefix));
-  const candidates = [];
 
-  const collect = (source, file) => {
+  return async function check(source, file) {
     const scanned = SCANNED.test(file);
-    const pattern = scanned ? CLASS_ATTR : STRING_VALUE;
-    for (const m of source.matchAll(pattern)) {
+    const candidates = [];
+    for (const m of source.matchAll(scanned ? CLASS_ATTR : STRING_VALUE)) {
       const text = m[1] ?? m[2] ?? "";
       const tokens = tokensIn(text).filter((t) => !skip(t));
       if (tokens.length === 0) continue;
@@ -88,29 +114,18 @@ export async function createClassChecker(cwd = process.cwd()) {
       // CSS value than a class. A hyphen is the cheapest thing that separates
       // them, and costs only single-token utilities nobody writes in a .ts.
       if (!scanned && !tokens.some((t) => t.includes("-"))) continue;
-      const at = m.index + m[0].indexOf(text);
       candidates.push({
-        file,
-        line: lineAt(source, at),
+        line: lineAt(source, m.index + m[0].indexOf(text)),
         text,
         tokens,
-        scanned,
       });
     }
-  };
+    if (candidates.length === 0) return [];
 
-  const report = async () => {
     const unique = [...new Set(candidates.flatMap((c) => c.tokens))];
-    if (unique.length === 0) return [];
     const { matched, css } = await uno.generate(unique.join(" "), {
       preflights: false,
     });
-
-    // Namespaces the project demonstrably uses. `text-md` is reported because
-    // `text-sm` resolved somewhere; `nextra-code` is not, because no `nextra-*`
-    // ever does. This calibrates against the code being checked instead of an
-    // allow-list somebody has to maintain.
-    const live = new Set([...matched].map(namespace));
 
     /**
      * Whether a token is also a plain CSS keyword. `inline-flex` generates
@@ -122,19 +137,22 @@ export async function createClassChecker(cwd = process.cwd()) {
 
     const findings = [];
     for (const c of candidates) {
-      if (c.scanned) {
+      if (scanned) {
         for (const token of c.tokens)
-          if (!matched.has(token) && live.has(namespace(token)))
-            findings.push({ ...c, token, reason: "unknown" });
+          if (!matched.has(token) && known.has(namespace(token)))
+            findings.push({ file, line: c.line, token, reason: "unknown" });
       } else if (
         c.tokens.every((t) => matched.has(t)) &&
         !c.tokens.every(isCssKeyword)
       ) {
-        findings.push({ ...c, token: c.text, reason: "unscanned" });
+        findings.push({
+          file,
+          line: c.line,
+          token: c.text,
+          reason: "unscanned",
+        });
       }
     }
     return findings;
   };
-
-  return { collect, report };
 }

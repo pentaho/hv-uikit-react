@@ -21,12 +21,15 @@ By category:
 | `raw-element` | 0     | 0     |
 | `raw-color`   | 0     | 0     |
 | `raw-spacing` | 0     | 0     |
+| `dead-class`  | 0     | 0     |
 | `unsupported` | 0     | 0     |
 
 ## What the numbers say
 
-**Every finding was `stale-api`.** Not one `raw-element`, `raw-color` or
-`raw-spacing`. Without any context the agent still reached for `HvGrid` and
+**Every finding was `stale-api`.** Not one `raw-element`, `raw-color`,
+`raw-spacing` or `dead-class`. The `dead-class` row was added after the run and
+filled by re-scoring the same files, not left blank — the recorded output is on
+disk, so the number is measured rather than assumed. Without any context the agent still reached for `HvGrid` and
 `HvButton` rather than `<div>` and `<button>`, and still used tokens rather than
 hex. What it got wrong was the _version_: `@hitachivantara/*` imports, and the
 `xs`/`sm` breakpoint props that v7 removed.

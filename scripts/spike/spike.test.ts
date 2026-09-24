@@ -209,26 +209,27 @@ suite("cli contract", () => {
 suite("off-system scorer", () => {
   const FIXTURES = "apps/agent-baseline/baseline/fixtures";
 
-  test("on-system code scores zero", () => {
-    const { total, findings } = score([`${FIXTURES}/on-system.tsx`]);
+  test("on-system code scores zero", async () => {
+    const { total, findings } = await score([`${FIXTURES}/on-system.tsx`]);
     assert.equal(total, 0, `false positives: ${JSON.stringify(findings)}`);
   });
 
-  test("off-system code is caught in every category", () => {
-    const { byCategory } = score([`${FIXTURES}/off-system.tsx`]);
+  test("off-system code is caught in every category", async () => {
+    const { byCategory } = await score([`${FIXTURES}/off-system.tsx`]);
     // each category must fire, otherwise a whole class of departure is invisible
     for (const c of [
       "raw-color",
       "raw-spacing",
       "raw-element",
+      "dead-class",
       "unsupported",
       "stale-api",
     ])
       assert.ok(byCategory[c] > 0, `category never fired: ${c}`);
   });
 
-  test("stale-api is counted separately from missing context", () => {
-    const { byCategory } = score([`${FIXTURES}/off-system.tsx`]);
+  test("stale-api is counted separately from missing context", async () => {
+    const { byCategory } = await score([`${FIXTURES}/off-system.tsx`]);
     // conflating the two would overstate what better context can fix
     assert.ok(byCategory["stale-api"] > 0);
     assert.ok(byCategory["raw-element"] > 0);
@@ -425,19 +426,24 @@ suite("validate: rules derive from the types", () => {
 });
 
 suite("validate: utility classes", () => {
-  /** Collect one snippet and report, as the command does over a whole project. */
-  const check = async (entries: [string, string][]) => {
+  const check = async (source: string, file: string) => {
     const checker = await createClassChecker();
     assert.ok(checker, "no UnoCSS config found");
-    for (const [src, file] of entries) checker.collect(src, file);
-    return (await checker.report()).map((f: { token: string }) => f.token);
+    return (await checker(source, file)).map((f: { token: string }) => f.token);
   };
+
+  test("judges one file the same as a project", async () =>
+    // Namespaces come from the preset's rules, not from surrounding code, so a
+    // lone generated file — which is what a baseline arm is — is not let off.
+    assert.deepEqual(await check(`<div className="bg-atmo1" />`, "a.tsx"), [
+      "bg-atmo1",
+    ]));
 
   test("reports a class that resolves to no CSS", async () =>
     // `bg-atmo1` is a v6 name. It reaches the DOM and styles nothing, and
     // neither the compiler nor the bundler has an opinion about it.
     assert.deepEqual(
-      await check([[`<div className="bg-bgPage bg-atmo1" />`, "a.tsx"]]),
+      await check(`<div className="bg-bgPage bg-atmo1" />`, "a.tsx"),
       ["bg-atmo1"],
     ));
 
@@ -446,7 +452,7 @@ suite("validate: utility classes", () => {
     // so the namespace is not one this project generates. Reporting it would
     // make the check unusable in any app with hand-written CSS.
     assert.deepEqual(
-      await check([[`<div className="flex nextra-code" />`, "a.tsx"]]),
+      await check(`<div className="flex nextra-code" />`, "a.tsx"),
       [],
     ));
 
@@ -454,7 +460,7 @@ suite("validate: utility classes", () => {
     // Icon classes are resolved from icon collections when the bundler runs.
     // They never resolve here, so reporting them would be the check failing.
     assert.deepEqual(
-      await check([[`<div className="i-ph-gear" />`, "a.tsx"]]),
+      await check(`<div className="i-ph-gear" />`, "a.tsx"),
       [],
     ));
 
@@ -462,20 +468,20 @@ suite("validate: utility classes", () => {
     // UnoCSS scans .tsx and .jsx only. A class map in a .ts module is correct,
     // dead, and silent.
     assert.deepEqual(
-      await check([[`const M = { ok: "bg-positive" };`, "data.ts"]]),
+      await check(`const M = { ok: "bg-positive" };`, "data.ts"),
       ["bg-positive"],
     ));
 
   test("does not mistake a CSS value for a class", async () =>
     assert.deepEqual(
-      await check([[`const s = { display: "inline-flex" };`, "a.ts"]]),
+      await check(`const s = { display: "inline-flex" };`, "a.ts"),
       [],
     ));
 
   test("does not mistake a utility definition for a use", async () =>
     // The preset writes `["bg-default", {…}]` — an array element, not a value.
     assert.deepEqual(
-      await check([[`const rules = [["bg-default", {}]];`, "rules.ts"]]),
+      await check(`const rules = [["bg-default", {}]];`, "rules.ts"),
       [],
     ));
 
@@ -483,21 +489,17 @@ suite("validate: utility classes", () => {
     // The surface an agent is meant to imitate cannot itself carry dead classes.
     const checker = await createClassChecker();
     assert.ok(checker);
-    const walk = (dir: string) => {
+    const offenders: string[] = [];
+    const walk = async (dir: string) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, e.name);
-        if (e.isDirectory()) walk(full);
+        if (e.isDirectory()) await walk(full);
         else if (/\.(tsx|ts)$/.test(e.name))
-          checker.collect(fs.readFileSync(full, "utf8"), full);
+          for (const f of await checker(fs.readFileSync(full, "utf8"), full))
+            offenders.push(`${f.file}: ${f.token}`);
       }
     };
-    walk("apps/agent-baseline/src");
-    const findings = await checker.report();
-    assert.deepEqual(
-      findings.map(
-        (f: { file: string; token: string }) => `${f.file}: ${f.token}`,
-      ),
-      [],
-    );
+    await walk("apps/agent-baseline/src");
+    assert.deepEqual(offenders, []);
   });
 });

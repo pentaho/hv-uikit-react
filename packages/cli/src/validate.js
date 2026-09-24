@@ -131,11 +131,12 @@ export const validateCommand = new Command()
 
     let files = 0;
     const found = [];
+    const classFindings = [];
     for (const target of paths) {
       for (const file of walk(target)) {
         files++;
         const source = fs.readFileSync(file, "utf-8");
-        classes?.collect(source, file);
+        if (classes) classFindings.push(...(await classes(source, file)));
         for (const f of validateSource(source, enums))
           found.push({
             file,
@@ -150,7 +151,7 @@ export const validateCommand = new Command()
       }
     }
 
-    for (const f of (await classes?.report()) ?? [])
+    for (const f of classFindings)
       found.push({
         file: f.file,
         line: f.line,

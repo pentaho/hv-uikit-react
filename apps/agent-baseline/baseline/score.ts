@@ -5,11 +5,12 @@
  * to be mechanical: "baseline recorded and repeatable" is in the ticket, and an
  * eyeballed count is neither.
  *
- * Five categories, deliberately separated because they mean different things:
+ * Six categories, deliberately separated because they mean different things:
  *
  *   raw-color      a literal colour where a token exists
  *   raw-spacing    a hardcoded pixel value where a spacing token exists
  *   raw-element    a bare element where a component exists
+ *   dead-class     a utility class that generates no CSS
  *   unsupported    a prop the component accepts by type but does not honour
  *   stale-api      v6 imports and removed props
  *
@@ -24,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
+import { createClassChecker } from "@pentaho/uikit-cli/src/classes.js";
 
 /** Bare elements that have a UI Kit equivalent. */
 const ELEMENT_SUBSTITUTES: Record<string, string> = {
@@ -167,8 +169,28 @@ const walk = (target: string): string[] => {
     .flatMap((f) => walk(path.join(target, f)));
 };
 
-export function score(targets: string[]) {
-  const findings = targets.flatMap(walk).flatMap(scoreFile);
+export async function score(targets: string[]) {
+  const files = targets.flatMap(walk);
+  const findings = files.flatMap(scoreFile);
+
+  // Dead classes are off-system too, and the AST pass cannot see them: whether a
+  // utility exists is decided by the project's UnoCSS config, not by the syntax.
+  // The check is the one `uikit-cli validate` runs — a second implementation here
+  // could disagree with it, and then neither number would mean anything.
+  const classes = await createClassChecker();
+  if (classes)
+    for (const file of files)
+      for (const f of await classes(fs.readFileSync(file, "utf8"), file))
+        findings.push({
+          category: "dead-class",
+          file: f.file,
+          line: f.line,
+          detail:
+            f.reason === "unscanned"
+              ? `"${f.token}" — UnoCSS does not scan this file`
+              : `${f.token} resolves to no CSS`,
+        });
+
   const byCategory: Record<string, number> = {};
   for (const f of findings)
     byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
@@ -183,7 +205,7 @@ if (isEntrypoint) {
     console.error("usage: score.ts <file-or-dir>...");
     process.exitCode = 1;
   } else {
-    const { findings, byCategory, total } = score(targets);
+    const { findings, byCategory, total } = await score(targets);
     for (const f of findings)
       console.info(
         `  ${f.category.padEnd(12)} ${f.file}:${f.line}  ${f.detail}`,

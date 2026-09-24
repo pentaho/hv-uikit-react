@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import unoCSS from "unocss/vite";
 import { defineConfig, type Plugin } from "vite";
 
-import { scoreFile } from "./baseline/score.ts";
+import { score } from "./baseline/score.ts";
 
 const RUNS = path.resolve(import.meta.dirname, "baseline/runs");
 const VIRTUAL = "virtual:baseline-scores";
@@ -17,24 +17,29 @@ const VIRTUAL = "virtual:baseline-scores";
  * the browser could disagree with the first, and then neither could be trusted.
  */
 function baselineScores(): Plugin {
-  const collect = () => {
+  const collect = async () => {
     const out: Record<string, unknown[]> = {};
     if (!fs.existsSync(RUNS)) return out;
+    // Every recorded run gets an entry, so a clean one reads as "0 findings"
+    // rather than as an arm nobody recorded.
     for (const arm of fs.readdirSync(RUNS)) {
       const dir = path.join(RUNS, arm);
       if (!fs.statSync(dir).isDirectory()) continue;
       for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".tsx")))
-        out[`${arm}/${file}`] = scoreFile(path.join(dir, file));
+        out[`${arm}/${file}`] = [];
     }
+    const { findings } = await score([RUNS]);
+    for (const f of findings)
+      out[path.relative(RUNS, f.file).split(path.sep).join("/")]?.push(f);
     return out;
   };
 
   return {
     name: "baseline-scores",
     resolveId: (id) => (id === VIRTUAL ? `\0${VIRTUAL}` : undefined),
-    load(id) {
+    async load(id) {
       if (id !== `\0${VIRTUAL}`) return undefined;
-      return `export default ${JSON.stringify(collect())}`;
+      return `export default ${JSON.stringify(await collect())}`;
     },
     configureServer(server) {
       // Re-score when a run changes, so the viewer never shows a stale number.
