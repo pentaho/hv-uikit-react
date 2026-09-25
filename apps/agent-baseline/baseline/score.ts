@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { createClassChecker } from "@pentaho/uikit-cli/src/classes.js";
 
-import { unresolved } from "./resolves.ts";
+import { typecheckAll } from "./typecheck.ts";
 
 /** Bare elements that have a UI Kit equivalent. */
 const ELEMENT_SUBSTITUTES: Record<string, string> = {
@@ -193,18 +193,15 @@ export async function score(targets: string[]) {
               : `${f.token} resolves to no CSS`,
         });
 
-  // A gate, not a category: an arm that does not resolve has no style to score,
-  // and reporting it as findings would let a broken output outrank a working one.
-  const broken: Record<string, string[]> = {};
-  for (const file of files) {
-    const missing = unresolved(file);
-    if (missing.length) broken[file] = missing;
-  }
+  // What the compiler already says, so a finding it also reports can be told
+  // apart from one it is silent about. The first costs a round trip; the second
+  // reaches a reviewer.
+  const compiler = typecheckAll(files);
 
   const byCategory: Record<string, number> = {};
   for (const f of findings)
     byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
-  return { findings, byCategory, unresolved: broken, total: findings.length };
+  return { findings, byCategory, compiler, total: findings.length };
 }
 
 const isEntrypoint =
@@ -215,16 +212,12 @@ if (isEntrypoint) {
     console.error("usage: score.ts <file-or-dir>...");
     process.exitCode = 1;
   } else {
-    const {
-      findings,
-      byCategory,
-      unresolved: broken,
-      total,
-    } = await score(targets);
-    for (const [file, missing] of Object.entries(broken))
-      console.info(
-        `  ${"does not resolve".padEnd(12)} ${file}  ${missing.join(", ")}`,
-      );
+    const { findings, byCategory, compiler, total } = await score(targets);
+    for (const [file, report] of Object.entries(compiler))
+      if (report.errors)
+        console.info(
+          `  ${"tsc".padEnd(12)} ${file}  ${report.errors} error${report.errors === 1 ? "" : "s"} — ${report.first?.slice(0, 60)}`,
+        );
     for (const f of findings)
       console.info(
         `  ${f.category.padEnd(12)} ${f.file}:${f.line}  ${f.detail}`,

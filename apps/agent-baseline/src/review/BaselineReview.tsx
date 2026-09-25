@@ -86,7 +86,7 @@ function Matrix({
                     {run?.findings ? (
                       <FindingsTotal
                         findings={run.findings}
-                        unresolved={run.unresolved}
+                        compiler={run.compiler}
                       />
                     ) : (
                       <HvTypography

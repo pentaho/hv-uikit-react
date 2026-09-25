@@ -26,8 +26,8 @@ export interface Run {
   source: string;
   /** Undefined only if a run exists that the scorer did not see. */
   findings: Finding[] | undefined;
-  /** UI Kit imports the package does not export. A non-empty list is a gate. */
-  unresolved: string[];
+  /** What `tsc` reports: a finding it also sees costs a round trip, not a bug. */
+  compiler: { errors: number; first?: string };
 }
 
 /** Where a run belongs, recorded or not — the path to tell someone to write. */
@@ -45,6 +45,6 @@ export function findRun(arm: string, slug: string): Run | null {
     load: modules[key],
     source: sources[key],
     findings: scores[file]?.findings,
-    unresolved: scores[file]?.unresolved ?? [],
+    compiler: scores[file]?.compiler ?? { errors: 0 },
   };
 }

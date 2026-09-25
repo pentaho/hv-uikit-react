@@ -57,9 +57,14 @@ npm run spike:score apps/agent-baseline/baseline/runs/<arm>   # the same numbers
 The generating agent must be a fresh session. An agent that has seen this
 repository's context cannot produce a valid arm 1.
 
-An arm is gated before it is scored: if a UI Kit import does not resolve, the
-output has no style worth measuring and the cell reads `does not resolve`
-instead of a number. A low score on code that cannot run is not a better result.
+An arm is gated before it is scored. `tsc` runs over it first — with the same v6
+aliases the viewer uses, so both look at the same code — and a cell whose arm
+does not compile says so instead of showing a number. The agent has not finished
+with that file, and a low score on code that does not build is not a result.
+
+This also separates the two kinds of finding. One the compiler reports costs a
+round trip; one it is silent about reaches a reviewer. Every finding the recorded
+baseline produced is the first kind.
 
 Record per scenario and arm: the total and the per-category split. The split
 matters more than the total — a drop in `raw-element` with no drop in

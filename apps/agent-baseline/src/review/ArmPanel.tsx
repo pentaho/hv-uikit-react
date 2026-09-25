@@ -65,21 +65,24 @@ export function ArmPanel({ arm, scenario }: { arm: Arm; scenario: Scenario }) {
         </ErrorBoundary>
       </div>
 
-      {run.unresolved.length ? (
-        <div className="px-sm py-xs border-t-1 border-t-solid border-border flex items-baseline gap-xs">
+      {run.compiler.errors ? (
+        <div className="px-sm py-xs border-t-1 border-t-solid border-border flex flex-col gap-xxs">
           <HvTag
             type="semantic"
-            color="negative"
+            color="warning"
             size="xs"
-            label="does not resolve"
+            label={`tsc: ${run.compiler.errors} error${run.compiler.errors === 1 ? "" : "s"}`}
           />
           <HvTypography variant="caption2" className="text-textSubtle">
-            {run.unresolved.join(", ")} not exported by the UI Kit
+            {run.compiler.first}
+          </HvTypography>
+          <HvTypography variant="caption2" className="text-textSubtle">
+            The agent has not finished: these cost a round trip, not a bug.
           </HvTypography>
         </div>
-      ) : run.findings ? (
-        <Findings findings={run.findings} />
       ) : null}
+
+      {run.findings ? <Findings findings={run.findings} /> : null}
 
       <footer className="border-t-1 border-t-solid border-border">
         <HvButton

@@ -18,8 +18,10 @@ const VIRTUAL = "virtual:baseline-scores";
  */
 function baselineScores(): Plugin {
   const collect = async () => {
-    const out: Record<string, { findings: unknown[]; unresolved: string[] }> =
-      {};
+    const out: Record<
+      string,
+      { findings: unknown[]; compiler: { errors: number; first?: string } }
+    > = {};
     if (!fs.existsSync(RUNS)) return out;
     // Every recorded run gets an entry, so a clean one reads as "0 findings"
     // rather than as an arm nobody recorded.
@@ -27,14 +29,16 @@ function baselineScores(): Plugin {
       const dir = path.join(RUNS, arm);
       if (!fs.statSync(dir).isDirectory()) continue;
       for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".tsx")))
-        out[`${arm}/${file}`] = { findings: [], unresolved: [] };
+        out[`${arm}/${file}`] = { findings: [], compiler: { errors: 0 } };
     }
-    const { findings, unresolved } = await score([RUNS]);
+    const { findings, compiler } = await score([RUNS]);
     const key = (file: string) =>
       path.relative(RUNS, file).split(path.sep).join("/");
     for (const f of findings) out[key(f.file)]?.findings.push(f);
-    for (const [file, missing] of Object.entries(unresolved))
-      if (out[key(file)]) out[key(file)].unresolved = missing;
+    for (const [file, report] of Object.entries(compiler)) {
+      const entry = out[key(file)];
+      if (entry) entry.compiler = report;
+    }
     return out;
   };
 

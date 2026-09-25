@@ -72,20 +72,20 @@ export function Findings({ findings }: { findings: Finding[] }) {
  */
 export function FindingsTotal({
   findings,
-  unresolved,
+  compiler,
 }: {
   findings: Finding[];
-  unresolved: string[];
+  compiler: { errors: number };
 }) {
-  // The gate comes first: an arm that does not resolve has no style to compare,
-  // and a low score on unrunnable code is not a better result.
-  if (unresolved.length)
+  // An arm the compiler rejects has no style worth comparing: the agent has not
+  // finished, and a low score on code that does not build is not a result.
+  if (compiler.errors)
     return (
       <HvTag
         type="semantic"
-        color="negative"
+        color="warning"
         size="xs"
-        label="does not resolve"
+        label="does not compile"
       />
     );
 
