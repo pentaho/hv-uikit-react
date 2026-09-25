@@ -42,8 +42,12 @@ and `apps/docs`.
 ## Checks
 
 ```bash
-npm run check   # lint, prettier, typecheck
+npm run check                          # lint, prettier, typecheck
 npm test
+npx uikit-cli validate <paths you changed>   # prop values, and class names that generate no CSS
 ```
+
+Run `validate` on what you touched rather than on the repo: it reports existing
+findings elsewhere that are not yours to fix.
 
 Migration guidance for v6 → v7 lives in `apps/docs/src/content/docs/migration.md`.

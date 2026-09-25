@@ -99,9 +99,28 @@ points at `uikit-cli`.
 
 The two that did not each had a closer answer to hand. For a version change, the
 migration guide is the obvious target and it was right there. For layout, reading
-`Grid.tsx` and the token files answered a question the description does not
-cover: `HvGrid`'s string spacings are breakpoint lookups, not space tokens, so
-`spacing="md"` is 32px and the task asked for 24.
+`Grid.tsx` and the token files answered something the description did not carry:
+`HvGrid`'s string spacings are breakpoint lookups, not space tokens, so
+`spacing="md"` is 32px where the task asked for 24.
+
+### The transcripts were worth more than the scores
+
+Every source file an agent opened names something the description was missing,
+and following them turned up two gaps — one narrow, one systemic.
+
+`Grid.doc.ts` now carries the gutter fact, so the layout question is answerable
+without opening `Grid.tsx`.
+
+The larger one came from the session that _did_ use the CLI: it called `describe`
+seven times and then read `Select.tsx` anyway, grepping for `HvSelectOnChange`.
+The description had no `onChange` — and neither did 25 of the 27 components that
+declare one. A `NOISE` pattern in the renderer dropped everything matching
+`on[A-Z]`, which was meant to strip the DOM handlers React's types drag in. The
+parser already did that job, so the pattern was removing only what components
+declare. All 27 describe it now; 109 handlers across 46 components; `HvGrid` and
+`HvButton` still surface none.
+
+Neither gap was visible in the scores. All three arms scored 0.
 
 **This is the caveat that matters: all three read repository source.** A product
 team installs the tarball, which is `dist` and nothing else. In a consumer, two

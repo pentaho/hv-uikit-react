@@ -15,16 +15,15 @@ argument-hint: "Describe the page or paste an image or URL of the design"
 
 ## Core Principles
 
-0. **Look the component up locally, before anything else.** `npx uikit-cli
-describe <Component>` prints its props with their legal values, style
-   classes, design tokens, examples, and the usage notes the types cannot carry.
-   Add `--dense` for a compact version, `--list` for the index. It is generated
-   from the source, so it cannot drift. The links in this file are a website: if
-   you cannot fetch them, the CLI has the same answers and is already installed.
-
-1. **Reach for UI Kit first.** Before writing custom UI, check the [component catalog](https://pentaho.github.io/uikit-docs/master/components). Every standard widget (button, table, dialogs) has an `Hv*` counterpart.
-2. **UnoCSS for layout.** Use utility classes (`flex`, `grid`, `gap-sm`, `p-md`, `w-full`, etc.) from UnoCSS for spacing, sizing, and layout. Avoid inline `style` props or custom CSS for layout concerns. Design tokens (e.g. `gap-sm`, `p-md`) map to the DS spacing scale.
-3. **Never recreate what exists.** If a pattern is in the docs, use it. Custom wrappers should only exist to encapsulate _application logic_, not styling.
+1. **Look the component up first.** `npx uikit-cli describe <Component>` prints
+   its props with their legal values, style classes, design tokens, examples, and
+   the usage notes the types cannot carry. `--dense` for a compact version,
+   `--list` for the index. It is generated from the source, so it cannot drift.
+   The links below are a website; if you cannot reach it, the CLI answers the
+   same questions and is already installed.
+2. **Reach for UI Kit first.** Before writing custom UI, check the [component catalog](https://pentaho.github.io/uikit-docs/master/components). Every standard widget (button, table, dialogs) has an `Hv*` counterpart.
+3. **UnoCSS for layout.** Use utility classes (`flex`, `grid`, `gap-sm`, `p-md`, `w-full`, etc.) from UnoCSS for spacing, sizing, and layout. Avoid inline `style` props or custom CSS for layout concerns. Design tokens (e.g. `gap-sm`, `p-md`) map to the DS spacing scale.
+4. **Never recreate what exists.** If a pattern is in the docs, use it. Custom wrappers should only exist to encapsulate _application logic_, not styling.
 
 ## Package Imports
 
