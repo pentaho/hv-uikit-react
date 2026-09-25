@@ -9,6 +9,11 @@ export const docs: HvComponentDoc = {
       "Lays out content on the 12-column responsive grid. Wraps `@mui/material/Grid`.",
     bestPractices: [
       {
+        guidance: false,
+        description:
+          'Do not read a string `spacing` as a space token. `spacing="md"` is a breakpoint lookup — 4 units, 32px — not the `md` spacing token. For an exact gutter, pass the number: `spacing={3}` is 24px.',
+      },
+      {
         guidance: true,
         description:
           "Use `style` or `className` for one-off styling. `sx` is accepted by the type signature but is destructured and never forwarded, so it silently does nothing.",
