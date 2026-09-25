@@ -6,7 +6,18 @@ type Described = Awaited<ReturnType<typeof describe>>;
 type Prop = Described["props"][number];
 
 /** Props inherited from MUI/DOM that we should not advertise as UI Kit API. */
-const NOISE = /^(aria-|data-|on[A-Z]|sx$|component$|ref$|key$|style$)/;
+/**
+ * Props that are plumbing rather than API.
+ *
+ * Event handlers are deliberately *not* here. Dropping `on[A-Z]` also dropped
+ * `onChange` — the one prop a form component exists for — from 25 of the 27
+ * components that declare it, and an agent that called `describe HvSelect` had
+ * to go and read `Select.tsx` to find the signature. Inherited DOM handlers are
+ * already gone: the parser drops anything whose parent is in `node_modules`, so
+ * `HvGrid` and `HvButton` surface none, and `HvInput` keeps exactly the five it
+ * declares.
+ */
+const NOISE = /^(aria-|data-|sx$|component$|ref$|key$|style$)/;
 
 /**
  * MUI system props. Components wrapping MUI (e.g. HvGrid) resolve the whole

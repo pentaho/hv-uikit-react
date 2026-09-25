@@ -38,9 +38,12 @@ import { HvButton, HvCard, HvContainer } from "@pentaho/uikit-react-core";
 
 Browse the following locations for the closest match:
 
+- `npx uikit-cli describe --list` for the index, then
+  `npx uikit-cli describe <Component>` for its props, tokens and examples
 - type declarations in `node_modules`
-- [components page](https://pentaho.github.io/uikit-docs/master/components)
-- [examples page](https://pentaho.github.io/uikit-docs/master/examples)
+- the hosted catalogue, if you can reach the network:
+  [components](https://pentaho.github.io/uikit-docs/master/components) ·
+  [examples](https://pentaho.github.io/uikit-docs/master/examples)
 
 ### 2. Build layout with UnoCSS utilities
 
@@ -66,10 +69,12 @@ Follow these rules:
 
 - Use `HvTypography` for all non default/`body` text, using the correct `variant`.
 - Use `HvButton` with the correct `variant`, or `HvButtonBase` for unstyled buttons.
-- For data display, use the [`HvTable`](https://pentaho.github.io/uikit-docs/master/components/table) component.
+- For data display, use `HvTable` (`npx uikit-cli describe HvTable`).
 - For user feedback, use `HvSnackbar` / `HvBanner` (not custom toasts).
 - For dialogs, use `HvDialog`.
-- For forms, use the correct [form components](https://pentaho.github.io/uikit-docs/master/components/form-element#related-components).
+- For forms, use the form components — `HvInput`, `HvSelect`, `HvCheckBox`,
+  `HvRadioGroup`, `HvSwitch`, `HvTextArea`; `npx uikit-cli describe <name>` for
+  each one's props and status handling.
 
 ### 4. Apply theme tokens in rare custom styles
 
@@ -122,6 +127,16 @@ style={{ color: theme.colors[dynamicThemeColor] }}
 ```
 
 ## Resources
+
+Local, and always available:
+
+```bash
+npx uikit-cli describe --list          # every component
+npx uikit-cli describe <Component>     # props, tokens, examples, usage notes
+npx uikit-cli validate <paths>         # prop values and class names, before you finish
+```
+
+Hosted, if the network is reachable — the CLI answers the same questions:
 
 - [Component catalog](https://pentaho.github.io/uikit-docs/master/components)
 - [Design examples](https://pentaho.github.io/uikit-docs/master/examples)
