@@ -57,6 +57,12 @@ npm run spike:score apps/agent-baseline/baseline/runs/<arm>   # the same numbers
 The generating agent must be a fresh session. An agent that has seen this
 repository's context cannot produce a valid arm 1.
 
+**The model is part of the condition.** Arms compared against each other have to
+run on the same one, and it goes in `results.md` beside the date — a stronger
+model needs less help, so changing it between arms measures the model rather
+than the context. Pick the one the products actually use; measuring a stronger
+model understates what the context is worth to the people who will rely on it.
+
 An arm is gated before it is scored. `tsc` runs over it first — with the same v6
 aliases the viewer uses, so both look at the same code — and a cell whose arm
 does not compile says so instead of showing a number. The agent has not finished

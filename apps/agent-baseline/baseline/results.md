@@ -1,6 +1,14 @@
 # HVUIKIT-7482 — baseline, first run
 
-Run date: 2026-09-23. Model: Claude Sonnet. One generation per cell.
+One generation per cell. The model is not the same across arms, which the
+comparison below has to be read against:
+
+| Arm               | Recorded   | Model         |
+| ----------------- | ---------- | ------------- |
+| 1 · no context    | 2026-09-23 | Claude Sonnet |
+| 2 · dense context | 2026-09-23 | Claude Sonnet |
+| 3 · lookup        | 2026-09-25 | Claude Opus 5 |
+
 Scored with `npm run spike:score`; raw output kept under `runs/` so the numbers
 can be re-checked.
 
@@ -50,8 +58,18 @@ Arm 2 produced the correct result including `zeroMinWidth` → `style={{ minWidt
 
 ## Limits — read before quoting the numbers
 
-- **n = 1 per cell.** Three scenarios, one model, one generation each. This is a
-  starting point, not a measurement. Repeat runs will vary.
+- **n = 1 per cell.** Three scenarios, one generation each. A starting point,
+  not a measurement. Repeat runs will vary.
+- **Arm 3 ran on a different, stronger model than arms 1 and 2.** Its zero is
+  therefore not comparable to theirs: a stronger model needs less help, so this
+  is the configuration in which context matters least, and a zero there is the
+  weakest evidence the harness can produce. Arm 3 has to be re-run on the model
+  arms 1 and 2 used before the three can be read as a series.
+
+  This also sets a rule the harness did not have: **the model is part of the
+  condition.** An arm that changes it is measuring something else, and the model
+  belongs in the record beside the date rather than in a sentence at the top.
+
 - **Arm 2's context contained the answers.** The dense block for `HvGrid` states
   the `size` migration and the removed `zeroMinWidth` explicitly. Scoring 0 shows
   the agent _uses_ supplied context; it does not show it would generalise to
