@@ -70,7 +70,25 @@ export function Findings({ findings }: { findings: Finding[] }) {
  * The headline for a cell with room only for a number: distinct problems, with
  * the occurrence count beside it when the two differ.
  */
-export function FindingsTotal({ findings }: { findings: Finding[] }) {
+export function FindingsTotal({
+  findings,
+  unresolved,
+}: {
+  findings: Finding[];
+  unresolved: string[];
+}) {
+  // The gate comes first: an arm that does not resolve has no style to compare,
+  // and a low score on unrunnable code is not a better result.
+  if (unresolved.length)
+    return (
+      <HvTag
+        type="semantic"
+        color="negative"
+        size="xs"
+        label="does not resolve"
+      />
+    );
+
   const distinct = group(findings).length;
   return (
     <div className="flex items-center justify-center gap-xxs">

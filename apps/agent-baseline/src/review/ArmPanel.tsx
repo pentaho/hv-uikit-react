@@ -65,7 +65,21 @@ export function ArmPanel({ arm, scenario }: { arm: Arm; scenario: Scenario }) {
         </ErrorBoundary>
       </div>
 
-      {run.findings ? <Findings findings={run.findings} /> : null}
+      {run.unresolved.length ? (
+        <div className="px-sm py-xs border-t-1 border-t-solid border-border flex items-baseline gap-xs">
+          <HvTag
+            type="semantic"
+            color="negative"
+            size="xs"
+            label="does not resolve"
+          />
+          <HvTypography variant="caption2" className="text-textSubtle">
+            {run.unresolved.join(", ")} not exported by the UI Kit
+          </HvTypography>
+        </div>
+      ) : run.findings ? (
+        <Findings findings={run.findings} />
+      ) : null}
 
       <footer className="border-t-1 border-t-solid border-border">
         <HvButton

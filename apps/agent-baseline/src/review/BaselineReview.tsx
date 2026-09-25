@@ -15,6 +15,22 @@ import { FindingsTotal } from "./Findings";
 import { findRun } from "./runs";
 import { ARMS, SCENARIOS, type Scenario } from "./scenarios";
 
+/** What the scenario is for, in the words the results have to be read with. */
+const MEASURES: Record<Scenario["measures"], { label: string; why: string }> = {
+  missing: {
+    label: "missing context",
+    why: "the claim under test: the agent lacks something the context supplies",
+  },
+  stale: {
+    label: "stale knowledge",
+    why: "a control: the migration guide addresses this, not component descriptions",
+  },
+  gap: {
+    label: "context gap",
+    why: "the context has no answer to supply, so this measures coverage",
+  },
+};
+
 /**
  * Every scenario against every arm, in one table.
  *
@@ -35,6 +51,7 @@ function Matrix({
         <HvTableHead>
           <HvTableRow>
             <HvTableCell>Scenario</HvTableCell>
+            <HvTableCell>Measures</HvTableCell>
             {ARMS.map((a) => (
               <HvTableCell key={a.id} align="center">
                 {a.label}
@@ -57,12 +74,20 @@ function Matrix({
                   {s.title}
                 </HvButton>
               </HvTableCell>
+              <HvTableCell>
+                <HvTypography variant="caption2" className="text-textSubtle">
+                  {MEASURES[s.measures].label}
+                </HvTypography>
+              </HvTableCell>
               {ARMS.map((a) => {
                 const run = findRun(a.id, s.slug);
                 return (
                   <HvTableCell key={a.id} align="center">
                     {run?.findings ? (
-                      <FindingsTotal findings={run.findings} />
+                      <FindingsTotal
+                        findings={run.findings}
+                        unresolved={run.unresolved}
+                      />
                     ) : (
                       <HvTypography
                         variant="caption2"
@@ -103,6 +128,10 @@ export function BaselineReview() {
         <HvTypography variant="body">{selected.brief}</HvTypography>
         <HvTypography variant="caption1" className="text-textSubtle">
           Off-system tells: {selected.tells}
+        </HvTypography>
+        <HvTypography variant="caption1" className="text-textSubtle">
+          Measures <strong>{MEASURES[selected.measures].label}</strong> —{" "}
+          {MEASURES[selected.measures].why}
         </HvTypography>
       </div>
 

@@ -9,6 +9,6 @@ declare module "virtual:baseline-scores" {
   export type { Finding };
 
   /** Keyed by `<arm>/<file>.tsx`, scored in Node by the function the CLI uses. */
-  const scores: Record<string, Finding[]>;
+  const scores: Record<string, { findings: Finding[]; unresolved: string[] }>;
   export default scores;
 }

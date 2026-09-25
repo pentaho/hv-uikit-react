@@ -27,6 +27,8 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { createClassChecker } from "@pentaho/uikit-cli/src/classes.js";
 
+import { unresolved } from "./resolves.ts";
+
 /** Bare elements that have a UI Kit equivalent. */
 const ELEMENT_SUBSTITUTES: Record<string, string> = {
   button: "HvButton",
@@ -191,10 +193,18 @@ export async function score(targets: string[]) {
               : `${f.token} resolves to no CSS`,
         });
 
+  // A gate, not a category: an arm that does not resolve has no style to score,
+  // and reporting it as findings would let a broken output outrank a working one.
+  const broken: Record<string, string[]> = {};
+  for (const file of files) {
+    const missing = unresolved(file);
+    if (missing.length) broken[file] = missing;
+  }
+
   const byCategory: Record<string, number> = {};
   for (const f of findings)
     byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
-  return { findings, byCategory, total: findings.length };
+  return { findings, byCategory, unresolved: broken, total: findings.length };
 }
 
 const isEntrypoint =
@@ -205,7 +215,16 @@ if (isEntrypoint) {
     console.error("usage: score.ts <file-or-dir>...");
     process.exitCode = 1;
   } else {
-    const { findings, byCategory, total } = await score(targets);
+    const {
+      findings,
+      byCategory,
+      unresolved: broken,
+      total,
+    } = await score(targets);
+    for (const [file, missing] of Object.entries(broken))
+      console.info(
+        `  ${"does not resolve".padEnd(12)} ${file}  ${missing.join(", ")}`,
+      );
     for (const f of findings)
       console.info(
         `  ${f.category.padEnd(12)} ${f.file}:${f.line}  ${f.detail}`,
