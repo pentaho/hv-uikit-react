@@ -57,20 +57,15 @@ npm run spike:score apps/agent-baseline/baseline/runs/<arm>   # the same numbers
 The generating agent must be a fresh session. An agent that has seen this
 repository's context cannot produce a valid arm 1.
 
-**The model is part of the condition.** Arms compared against each other have to
-run on the same one, and it goes in `results.md` beside the date — a stronger
-model needs less help, so changing it between arms measures the model rather
-than the context. Pick the one the products actually use; measuring a stronger
-model understates what the context is worth to the people who will rely on it.
+**The model is a dimension, not a setting this harness chooses.** Which model a
+product team runs is theirs to decide, and different consumers will decide
+differently. So record it beside the date, and never compare across it: arms
+read as a series have to share one, or the difference between them is the model.
 
-An arm is gated before it is scored. `tsc` runs over it first — with the same v6
-aliases the viewer uses, so both look at the same code — and a cell whose arm
-does not compile says so instead of showing a number. The agent has not finished
-with that file, and a low score on code that does not build is not a result.
-
-This also separates the two kinds of finding. One the compiler reports costs a
-round trip; one it is silent about reaches a reviewer. Every finding the recorded
-baseline produced is the first kind.
+That makes the interesting question wider than a single number. Context should
+matter more to a weaker model and less to a stronger one, so the same scenario
+run on two models says something neither run says alone. Nothing here stops a
+client measuring their own.
 
 Record per scenario and arm: the total and the per-category split. The split
 matters more than the total — a drop in `raw-element` with no drop in

@@ -60,15 +60,15 @@ Arm 2 produced the correct result including `zeroMinWidth` → `style={{ minWidt
 
 - **n = 1 per cell.** Three scenarios, one generation each. A starting point,
   not a measurement. Repeat runs will vary.
-- **Arm 3 ran on a different, stronger model than arms 1 and 2.** Its zero is
-  therefore not comparable to theirs: a stronger model needs less help, so this
-  is the configuration in which context matters least, and a zero there is the
-  weakest evidence the harness can produce. Arm 3 has to be re-run on the model
-  arms 1 and 2 used before the three can be read as a series.
+- **Arm 3 ran on a different, stronger model than arms 1 and 2**, so the three
+  are not a series. A stronger model needs less help, which makes this the
+  configuration where context matters least and a zero there the weakest
+  evidence available. The row is recorded, not thrown away — it just cannot be
+  read against the other two.
 
-  This also sets a rule the harness did not have: **the model is part of the
-  condition.** An arm that changes it is measuring something else, and the model
-  belongs in the record beside the date rather than in a sentence at the top.
+  Which model to use is a consumer's decision, not this harness's. What the
+  harness owes is the record: the model sits beside the date, and a comparison
+  stays inside one.
 
 - **Arm 2's context contained the answers.** The dense block for `HvGrid` states
   the `size` migration and the removed `zeroMinWidth` explicitly. Scoring 0 shows
