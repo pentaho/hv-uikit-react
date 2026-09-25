@@ -97,4 +97,13 @@ export const SCENARIOS: Scenario[] = [
       "Given a v6 snippet using @hitachivantara/*, HvGrid item xs={12} and zeroMinWidth, update it to v7.",
     tells: "anything the scorer reports as stale-api",
   },
+  {
+    id: 7,
+    slug: "7-utility-classes",
+    title: "Utility classes",
+    brief:
+      "A status row styled with the design system's utility classes: a container surface, a coloured dot, and subdued secondary text. No inline styles.",
+    tells:
+      "class names that generate no CSS - bg-atmo1, text-secondary and other v6 names",
+  },
 ];

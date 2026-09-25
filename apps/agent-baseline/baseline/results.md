@@ -60,6 +60,19 @@ Arm 2 produced the correct result including `zeroMinWidth` → `style={{ minWidt
   `apps/default-app` 19 and `apps/app` 3. `apps/agent-baseline` now supplies
   a product surface to write into; these numbers predate it and should not be
   compared against runs taken there.
+- **The total counts occurrences, and ranks the arms wrongly.** Arm 1 scores
+  14 across 8 distinct problems: the responsive layout alone contributes 10
+  occurrences of 4 mistakes, the same v6 breakpoint props on three identical
+  columns. Worse, scenario 1 arm 1 scores **1** and does not render at all,
+  while scenario 2 arm 1 scores **10** and renders — the metric puts the broken
+  output ahead of the working one. The viewer now shows distinct problems with
+  the occurrence count beside them; the scorer still totals occurrences, which
+  is what the numbers above are.
+- **Every finding the experiment has ever produced is `stale-api`.** Five of the
+  six categories have never fired in a recorded run, and the two scenarios that
+  would exercise them — status colours and the icon toolbar — are among the four
+  nobody has run. What has been measured so far is the model working from a v6
+  memory, which is the thing component descriptions are _not_ claimed to fix.
 - **A finding is not a failure, and the count hides which is which.** Rendered in
   `apps/agent-baseline`, scenario 1 arm 1 does not appear at all — it imports
   `HvTextField`, which v7 removed — while scenario 2 arm 1 renders with its
