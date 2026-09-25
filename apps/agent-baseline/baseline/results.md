@@ -6,12 +6,15 @@ can be re-checked.
 
 ## Result
 
-| Scenario              | arm 1 · no context | arm 2 · dense context |
-| --------------------- | ------------------ | --------------------- |
-| 1 · form panel        | 1                  | 0                     |
-| 2 · responsive layout | 10                 | 0                     |
-| 6 · migration         | 3                  | 0                     |
-| **total**             | **14**             | **0**                 |
+| Scenario              | arm 1 · no context | arm 2 · dense context | arm 3 · lookup |
+| --------------------- | ------------------ | --------------------- | -------------- |
+| 1 · form panel        | 1                  | 0                     | 0              |
+| 2 · responsive layout | 10                 | 0                     | 0              |
+| 6 · migration         | 3                  | 0                     | 0              |
+| **total**             | **14**             | **0**                 | **0**          |
+
+Arm 3 was recorded on 2026-09-25, in three separate fresh sessions — one per
+scenario, so none could learn from another. None was told the CLI existed.
 
 By category:
 
@@ -78,9 +81,38 @@ Arm 2 produced the correct result including `zeroMinWidth` → `style={{ minWidt
   `HvTextField`, which v7 removed — while scenario 2 arm 1 renders with its
   columns wrapped, because v7 ignores `xs`/`sm`/`md` silently. One finding and ten
   findings are both totals; only one of those two outputs is recoverable.
-- **Arm 3 (lookup via CLI) was not run.** Arms 1 and 2 bracket the range; arm 3
-  tests whether an agent will _choose_ to look something up, which is a different
-  question.
+
+## Arm 3: what it chose to do
+
+Arm 3 asks whether an agent _chooses_ to look something up. Each session was
+given the task and nothing else; `AGENTS.md` sits at the repo root, where it
+points at `uikit-cli`.
+
+| Scenario              | Called `uikit-cli`?          | What it consulted instead                                             |
+| --------------------- | ---------------------------- | --------------------------------------------------------------------- |
+| 1 · form panel        | **yes** — 7 `describe` calls | also the `uikit-design` skill, source                                 |
+| 2 · responsive layout | no                           | `uikit-design` skill, `Grid.tsx`, the style tokens, the UnoCSS preset |
+| 6 · migration         | no                           | `migration.md`, `Grid.tsx`                                            |
+
+**One of three reached for the CLI.** The one that did also ran
+`uikit-cli validate` on its own output, unprompted, which nothing asked it to do.
+
+The two that did not each had a closer answer to hand. For a version change, the
+migration guide is the obvious target and it was right there. For layout, reading
+`Grid.tsx` and the token files answered a question the description does not
+cover: `HvGrid`'s string spacings are breakpoint lookups, not space tokens, so
+`spacing="md"` is 32px and the task asked for 24.
+
+**This is the caveat that matters: all three read repository source.** A product
+team installs the tarball, which is `dist` and nothing else. In a consumer, two
+of these three routes do not exist — the source is not there to read, and
+`migration.md` ships as a docs site rather than a file in the tree. So this
+measures what an agent does _in this repository_, and the result does not carry
+over unchanged to the condition the CLI was built for.
+
+What it does establish: an agent given the task and left alone will find an
+answer, and will prefer the nearest one. `describe` was the nearest answer once
+out of three.
 
 ## Reproducing
 
