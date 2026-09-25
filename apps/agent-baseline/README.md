@@ -48,6 +48,24 @@ and the plumbing is not what anyone is meant to copy.
 A product that genuinely composes remote apps should use app-shell. This is not
 one.
 
+### It resolves the UI Kit the way a consumer does
+
+The other apps here resolve `@pentaho/*` to `packages/*/src` through the
+`@uikit/source` condition. This one does not.
+
+A product team installs the tarball, and `files` is `["dist"]`: built output and
+types, no source, no stories, no `<C>.doc.ts`. An agent working there cannot
+read the component it is using. Resolving from source would hand every arm an
+advantage no consumer has, and would leave `describe` nothing to add.
+
+It also sets what `describe` is being measured against, because `dist/index.d.ts`
+is not empty — it carries prop types and 1,586 lines of JSDoc. What it does not
+carry is the examples, the authored guidance, the design tokens, and the
+`props.only` narrowing that takes `HvGrid` from 115 props to 13. That difference
+is the claim.
+
+**The packages must be built first** — `npm run build`.
+
 ## Layout
 
 Everything the 7482 measurement needs is in this app:

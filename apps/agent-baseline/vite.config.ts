@@ -64,7 +64,15 @@ function baselineScores(): Plugin {
 
 export default defineConfig({
   resolve: {
-    conditions: ["@uikit/source"],
+    // No `@uikit/source` condition, deliberately. The other apps here resolve
+    // the UI Kit to `packages/*/src`; a product team installs the tarball, which
+    // carries `dist` and nothing else — no stories, no `<C>.doc.ts`, no source
+    // to read. Resolving the same way a consumer does is what makes an arm
+    // recorded here mean anything about a consumer, and it is what leaves
+    // `describe` something to add: the published types already carry prop types
+    // and their JSDoc.
+    //
+    // The packages must be built first: `npm run build`.
     alias: [
       // Arm 1 writes `@hitachivantara/*` from v6 training data. Aliasing makes
       // that resolve to the v7 package so the output fails where it actually

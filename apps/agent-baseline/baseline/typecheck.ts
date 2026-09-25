@@ -22,17 +22,21 @@ import ts from "typescript";
 const REPO = path.resolve(import.meta.dirname, "../../..");
 
 /**
- * The same aliases the viewer uses, so both look at the same code.
+ * The same aliases the viewer uses, pointed at the published types.
+ *
  *
  * Without them an arm that reached for the v6 scope reports one "cannot find
  * module" and nothing else — the package name, not the mistakes inside. With
  * them the compiler gets far enough to say `HvTextField` is not exported and
  * that `xs`/`sm`/`md` are not assignable, which is what the arm actually did.
+ *
+ * They point at `dist`, not `src`, because that is what a consumer installs and
+ * therefore what a consumer's own typecheck would say.
  */
 const V6_ALIASES: Record<string, string[]> = {
-  "@hitachivantara/uikit-react-core": ["packages/core/src/index.ts"],
-  "@hitachivantara/uikit-react-icons": ["packages/icons/src/index.ts"],
-  "@hitachivantara/uikit-styles": ["packages/styles/src/index.ts"],
+  "@hitachivantara/uikit-react-core": ["packages/core/dist/index.d.ts"],
+  "@hitachivantara/uikit-react-icons": ["packages/icons/dist/index.d.ts"],
+  "@hitachivantara/uikit-styles": ["packages/styles/dist/index.d.ts"],
 };
 
 export interface CompilerReport {
