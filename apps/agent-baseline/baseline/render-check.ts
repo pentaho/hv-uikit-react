@@ -17,6 +17,7 @@
  * at. These checks are deterministic, and they are chosen because no earlier
  * layer can perform them.
  */
+import { pathToFileURL } from "node:url";
 import type { Page } from "playwright";
 
 export interface RenderFinding {
@@ -174,4 +175,35 @@ export async function renderCheck(page: Page): Promise<RenderFinding[]> {
     findings.push({ rule: "no-effect", detail, where: "element" });
 
   return findings;
+}
+
+const isEntrypoint =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isEntrypoint) {
+  const [url, width = "1440", height = "900"] = process.argv.slice(2);
+  if (!url) {
+    console.error("usage: render-check.ts <url> [width] [height]");
+    process.exitCode = 1;
+  } else {
+    // Imported here rather than at the top: the module is a library first, and
+    // importing a browser driver to read its types would be a strange cost.
+    const { chromium } = await import("playwright");
+    const browser = await chromium.launch();
+    const page = await browser.newPage({
+      viewport: { width: Number(width), height: Number(height) },
+    });
+    await page.goto(url, { waitUntil: "networkidle" });
+    const findings = await renderCheck(page);
+    await browser.close();
+
+    for (const f of findings)
+      console.info(`  ${f.rule.padEnd(12)} ${f.detail}  ${f.where}`);
+    const byRule: Record<string, number> = {};
+    for (const f of findings) byRule[f.rule] = (byRule[f.rule] ?? 0) + 1;
+    console.info(`\n  ${findings.length} rendered-page findings`);
+    for (const [rule, n] of Object.entries(byRule).toSorted())
+      console.info(`    ${rule.padEnd(12)} ${n}`);
+    if (findings.length) process.exitCode = 1;
+  }
 }

@@ -32,7 +32,8 @@
     "prepare": "husky install .config/husky",
     "publish-dry": "lerna publish --no-push --registry \"http://localhost:4873/\"",
     "publish": "lerna publish",
-    "spike:score": "node apps/agent-baseline/baseline/score.ts"
+    "spike:score": "node apps/agent-baseline/baseline/score.ts",
+    "spike:render": "node apps/agent-baseline/baseline/render-check.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.1.0",

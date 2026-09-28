@@ -151,6 +151,53 @@ What it does establish: an agent given the task and left alone will find an
 answer, and will prefer the nearest one. `describe` was the nearest answer once
 out of three.
 
+## The consumer experiment — 2026-09-28
+
+The arms above run inside this repository, where the component source is on
+disk. A product team installs the tarball. To ask whether the context is worth
+anything _there_, eight sessions ran in a project outside the monorepo with
+`@pentaho/uikit-react-core@7.0.0` installed from npm.
+
+**Control** was not "no context": it was the published package — prop types and
+1,586 lines of JSDoc — plus `tsc`. **Treatment** was identical plus a working
+`uikit-cli`, named in the prompt, so the measurement is of the content rather
+than of discovery. Model held constant across every cell.
+
+| Scenario           | Control       | Treatment     | Same answer? |
+| ------------------ | ------------- | ------------- | ------------ |
+| component choice   | 48.2k / 16    | 39.5k / 14    | yes          |
+| async drawer close | 50.2k / 26    | 46.1k / 29    | yes          |
+| nested cards       | 58.1k / 31    | 42.7k / 19    | yes          |
+| utility classes    | 53.6k / 22    | 46.9k / 21    | yes          |
+| **total**          | **210k / 95** | **175k / 83** | **4 of 4**   |
+
+**Zero correctness differences. 17% fewer tokens.** The contract made the work
+cheaper, not better.
+
+The premise it overturned: a consumer is not without source. `dist` ships 404
+unminified modules, and `BREAKPOINT_GUTTERS` — the fact this repository added to
+`Grid.doc.ts` as contract-only — is a literal in `Grid.js`. Both conditions read
+compiled source; both found an unreported `HvDrawer` bug where caller
+`slotProps` overwrites the internal backdrop styling.
+
+On the utility scenario neither agent trusted any source, including the
+contract: both instantiated the UnoCSS generator and verified every class emits
+CSS. The control found more traps that way than the treatment did, including
+`size-xs` resolving to a 320px square and `max-w-xs` to `max-width: 0`.
+
+**What this supports.** For a strong model with a readable `dist` and budget to
+explore, the contract is worth roughly a sixth of the budget.
+
+**What it does not.** That it changes what gets written — on four scenarios
+chosen as its strongest cases, it did not.
+
+**Untested.** A weaker model that cannot infer from compiled source; a tight
+budget that will not spend 26 tool calls; and a minified `dist`, which would
+close the source route and leave the contract as the only path.
+
+Limits: n = 1 per cell, one model, and the conditions shared a directory, so by
+the third scenario the control was citing its own earlier output as house style.
+
 ## Reproducing
 
 The recorded runs are in `runs/`, so the numbers above can be re-checked without
