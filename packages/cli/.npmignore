@@ -1,0 +1,4 @@
+# Intentionally minimal. Without this file npm falls back to .gitignore, and
+# src/.gitignore excludes the generated descriptions — which are exactly what
+# the `describe` command serves. `files` in package.json already scopes the
+# package to `src`; nothing inside it should be dropped.
