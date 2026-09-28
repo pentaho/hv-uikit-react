@@ -174,6 +174,42 @@ export async function renderCheck(page: Page): Promise<RenderFinding[]> {
   for (const detail of invisible)
     findings.push({ rule: "no-effect", detail, where: "element" });
 
+  // 5. A design-token name the browser refuses. `tsc` accepts
+  //    `bgcolor="atmo1"` because `HvColorAny` widens to csstype's
+  //    `Property.Color`, which is `string`; `getColor` finds no such token and
+  //    passes the name through; the browser drops the declaration. Every static
+  //    layer is silent — `validate` reads class names, not prop values — and the
+  //    element renders transparent. This app shipped exactly that bug.
+  const badTokens = await page.evaluate(() => {
+    const seen = new Map<string, string>();
+    for (const el of document.querySelectorAll("*")) {
+      const s = getComputedStyle(el);
+      for (const name of s) {
+        if (!name.startsWith("--")) continue;
+        const value = s.getPropertyValue(name).trim();
+        // Name and shape both have to agree, because either alone is wrong.
+        // By name only: `--uikit-colors-shadow` holds a five-part box-shadow
+        // and is correct. By shape only: `--uikit-breakpoints-unit: px` is a
+        // bare word and also correct. What is being looked for is a property
+        // that promises a colour and holds a single bare word instead of one —
+        // which is what a token name that does not exist looks like.
+        if (!/colou?r$/i.test(name)) continue;
+        if (!/^[a-zA-Z][\w-]*$/.test(value)) continue;
+        if (CSS.supports("color", value)) continue;
+        // Custom properties inherit, so one bad value reaches every
+        // descendant. Report the value, not each element that inherited it.
+        if (!seen.has(`${name}:${value}`))
+          seen.set(
+            `${name}:${value}`,
+            `${name}: ${value} — not a colour the browser accepts`,
+          );
+      }
+    }
+    return [...seen.values()];
+  });
+  for (const detail of badTokens)
+    findings.push({ rule: "dead-token", detail, where: "custom property" });
+
   return findings;
 }
 

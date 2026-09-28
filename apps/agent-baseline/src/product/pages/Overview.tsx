@@ -25,7 +25,7 @@ interface MetricProps {
 /** A single KPI. Cards are not nested — the doc file is explicit about that. */
 function Metric({ label, value, hint }: MetricProps) {
   return (
-    <HvCard bgcolor="atmo1" className="flex-1 min-w-200px">
+    <HvCard bgcolor="bgContainer" className="flex-1 min-w-200px">
       <HvCardContent>
         <HvTypography variant="label" className="text-textSubtle">
           {label}

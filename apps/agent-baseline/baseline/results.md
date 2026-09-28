@@ -198,6 +198,44 @@ close the source route and leave the contract as the only path.
 Limits: n = 1 per cell, one model, and the conditions shared a directory, so by
 the third scenario the control was citing its own earlier output as house style.
 
+## What only the browser saw — 2026-09-28
+
+The first run of `npm run spike:render` against this app reported six contrast
+findings. Chasing them found a defect nothing else had:
+
+```tsx
+<HvCard bgcolor="atmo1">   // a v6 token name, in v7
+```
+
+`atmo1` does not exist in v7. It type-checks anyway, because `bgcolor` is
+`"sema0" | HvColorAny` and `HvColorAny` is `HvColor | Property.Color` — csstype's
+`Property.Color` widens to `string`, so any word is assignable. `getColor` looks
+the name up, misses, and passes it through. The browser receives
+`--bg-color: atmo1`, cannot parse it as a colour, and drops the declaration. The
+card computed `rgba(0, 0, 0, 0)`: fully transparent, sitting on `bgPage`, which
+is what put its labels at 4.34:1 against the 4.5:1 AA needs.
+
+Every static layer was silent, and each for its own reason. `tsc` accepts the
+value because the type admits `string`. `oxlint` sees a string literal.
+`validate` reads class names, and this is a prop value. The scorer counts
+off-system patterns, and a token name is the on-system pattern. Nothing short of
+rendering the page can tell `atmo1` from `bgContainer`.
+
+So `render-check` gained a `dead-token` rule that names this directly rather than
+reporting its symptom. It took three attempts, and the two wrong ones are the
+useful part: filtering on the property name flags `--uikit-colors-shadow`, which
+holds a correct five-part box-shadow; filtering on the value's shape flags
+`--uikit-breakpoints-unit: px`, also correct. The rule requires both — a property
+that promises a colour, holding a single bare word instead of one. Zero findings
+on the fixed app; one finding, plus its six downstream contrast findings, when
+the bug is put back. Both directions and both false positives are fixtures in
+`render-check.test.ts`.
+
+The one-line lesson for the wider question this spike is asking: the gap the
+contract fills is narrower than the gap the _rendered page_ fills, and they are
+not the same gap. A contract could have said "`atmo1` is v6". Only the browser
+says "this declaration was discarded".
+
 ## Reproducing
 
 The recorded runs are in `runs/`, so the numbers above can be re-checked without
