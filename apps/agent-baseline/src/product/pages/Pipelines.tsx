@@ -45,7 +45,9 @@ export function Pipelines() {
 
   return (
     <div className="flex flex-col gap-md">
-      <HvTypography variant="title3">Pipelines</HvTypography>
+      <HvTypography variant="title3" component="h1">
+        Pipelines
+      </HvTypography>
 
       <div className="flex gap-sm items-end flex-wrap">
         <HvInput

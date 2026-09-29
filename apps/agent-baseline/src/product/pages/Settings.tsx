@@ -22,7 +22,9 @@ export function Settings() {
 
   return (
     <div className="flex flex-col gap-md max-w-560px">
-      <HvTypography variant="title3">Settings</HvTypography>
+      <HvTypography variant="title3" component="h1">
+        Settings
+      </HvTypography>
 
       <HvPanel className="flex flex-col gap-md p-md">
         <HvInput

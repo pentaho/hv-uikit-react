@@ -198,10 +198,12 @@ close the source route and leave the contract as the only path.
 Limits: n = 1 per cell, one model, and the conditions shared a directory, so by
 the third scenario the control was citing its own earlier output as house style.
 
-## What only the browser saw — 2026-09-28
+## What only the browser saw — 2026-09-29
 
-The first run of `npm run spike:render` against this app reported six contrast
-findings. Chasing them found a defect nothing else had:
+### The defect that started it
+
+The first `spike:render` run reported six contrast findings. Chasing them found
+a defect nothing else had:
 
 ```tsx
 <HvCard bgcolor="atmo1">   // a v6 token name, in v7
@@ -213,28 +215,73 @@ findings. Chasing them found a defect nothing else had:
 the name up, misses, and passes it through. The browser receives
 `--bg-color: atmo1`, cannot parse it as a colour, and drops the declaration. The
 card computed `rgba(0, 0, 0, 0)`: fully transparent, sitting on `bgPage`, which
-is what put its labels at 4.34:1 against the 4.5:1 AA needs.
+is what put its labels at 4.34:1.
 
-Every static layer was silent, and each for its own reason. `tsc` accepts the
-value because the type admits `string`. `oxlint` sees a string literal.
-`validate` reads class names, and this is a prop value. The scorer counts
-off-system patterns, and a token name is the on-system pattern. Nothing short of
-rendering the page can tell `atmo1` from `bgContainer`.
+Every static layer was silent, each for its own reason. `tsc` accepts the value
+because the type admits `string`. `oxlint` sees a string literal. `validate`
+reads class names, and this is a prop value. The scorer counts off-system
+patterns, and a token name is the on-system pattern.
 
-So `render-check` gained a `dead-token` rule that names this directly rather than
-reporting its symptom. It took three attempts, and the two wrong ones are the
-useful part: filtering on the property name flags `--uikit-colors-shadow`, which
-holds a correct five-part box-shadow; filtering on the value's shape flags
-`--uikit-breakpoints-unit: px`, also correct. The rule requires both — a property
-that promises a colour, holding a single bare word instead of one. Zero findings
-on the fixed app; one finding, plus its six downstream contrast findings, when
-the bug is put back. Both directions and both false positives are fixtures in
-`render-check.test.ts`.
+### Then the instrument was pointed at itself
 
-The one-line lesson for the wider question this spike is asking: the gap the
-contract fills is narrower than the gap the _rendered page_ fills, and they are
-not the same gap. A contract could have said "`atmo1` is v6". Only the browser
-says "this declaration was discarded".
+Reviewing that work produced more findings than the work did.
+
+**The hand-rolled contrast check was wrong three ways.** Compared against
+`axe-core` — already in this repository, under `@storybook/addon-a11y` — on the
+same fixtures: 19px bold at 3.5:1 was reported, though WCAG counts >=18.66px bold
+as large text and the bar is 3:1; `rgba(0, 0, 0, 0.35)` on white was missed,
+because alpha has to be composited before the ratio means anything; and text over
+a background image was called a definite failure, where axe files it under
+`incomplete` because the answer cannot be computed. Each is a detail of the
+specification rather than an error in the arithmetic, which is the argument
+against writing it by hand at all. It now delegates, and those three cases are
+fixtures.
+
+axe immediately found what the hand-rolled version never looked for: no `h1` on
+any screen, and `HvTypography variant="title2"` — which maps to `h2` — putting
+every KPI _number_ into the document outline. A screen reader user navigating by
+heading landed on "5".
+
+**`no-effect` had a false positive of its own.** It tested `borderTopWidth`, so
+`border-b-1` — three correct headers in this app — read as painting nothing.
+Both that and the gradient case are fixtures now.
+
+**Three of the four screens had never been checked.** `section` was `useState`,
+so every URL rendered Overview: `spike:render .../review` checked Overview and
+reported it clean. The section moved into the URL hash, and the screens that had
+been unreachable produced twelve findings immediately.
+
+**The review screen was measuring two things at once.** It renders recorded arm
+output inside the viewer's chrome, so a whole-page run mixes defects in the
+instrument with defects in the specimen. `--scope` separates them: 5 findings
+unscoped, 1 when narrowed to a single arm panel — a `heading-order` violation
+inside `arm3-lookup/1-form-panel.tsx`.
+
+That last one matters beyond the tooling. It is a real defect in recorded agent
+output that `tsc`, `validate` and the scorer all pass, which makes the rendered
+page the only layer that scores it.
+
+### Two findings that belong to the library, not to this app
+
+Both measured, neither fixed here — changing a semantic colour is a design
+system decision, not a spike's.
+
+| What                                            | Measured                          | Bar   |
+| ----------------------------------------------- | --------------------------------- | ----- |
+| `HvTag color="warning"` label                   | amber-600 on amber-50, **3.07:1** | 4.5:1 |
+| `HvButton variant="subtle"` with `aria-current` | **4.23:1**                        | 4.5:1 |
+
+And the constraint behind several findings in this app: `textSubtle` is
+slate[500], `bgPage` is slate[100], `bgContainer` is slate[50]. That is 4.34:1
+on the page background and 4.55:1 on a container — so `textSubtle` clears AA on
+a container and cannot clear it on the page. There are 42 usages repo-wide.
+
+### What this does not show
+
+Every screen here is static. Nothing behind a hover, a focus ring, an open
+overlay, or a loading state is checked, and `networkidle` is a proxy for "ready"
+rather than a guarantee. The clean runs mean these four screens at one viewport,
+in their initial state.
 
 ## Reproducing
 

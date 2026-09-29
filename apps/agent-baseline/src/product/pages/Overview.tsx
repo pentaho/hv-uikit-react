@@ -30,7 +30,7 @@ function Metric({ label, value, hint }: MetricProps) {
         <HvTypography variant="label" className="text-textSubtle">
           {label}
         </HvTypography>
-        <HvTypography variant="title2" className="mt-xs">
+        <HvTypography variant="title2" component="p" className="mt-xs">
           {value}
         </HvTypography>
         <HvTypography variant="caption1" className="text-textSubtle mt-xs">
@@ -47,7 +47,9 @@ export function Overview() {
 
   return (
     <div className="flex flex-col gap-lg">
-      <HvTypography variant="title3">Overview</HvTypography>
+      <HvTypography variant="title3" component="h1">
+        Overview
+      </HvTypography>
 
       <div className="flex flex-wrap gap-md">
         <Metric
@@ -68,7 +70,9 @@ export function Overview() {
       </div>
 
       <section className="flex flex-col gap-sm">
-        <HvTypography variant="title4">Needs attention</HvTypography>
+        <HvTypography variant="title4" component="h2">
+          Needs attention
+        </HvTypography>
         {failing.map((p) => (
           <div
             key={p.id}

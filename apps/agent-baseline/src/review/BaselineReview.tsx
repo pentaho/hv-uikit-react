@@ -75,7 +75,7 @@ function Matrix({
                 </HvButton>
               </HvTableCell>
               <HvTableCell>
-                <HvTypography variant="caption2" className="text-textSubtle">
+                <HvTypography variant="caption2">
                   {MEASURES[s.measures].label}
                 </HvTypography>
               </HvTableCell>
@@ -89,12 +89,7 @@ function Matrix({
                         compiler={run.compiler}
                       />
                     ) : (
-                      <HvTypography
-                        variant="caption2"
-                        className="text-textSubtle"
-                      >
-                        —
-                      </HvTypography>
+                      <HvTypography variant="caption2">—</HvTypography>
                     )}
                   </HvTableCell>
                 );
@@ -113,8 +108,10 @@ export function BaselineReview() {
   return (
     <div className="flex flex-col gap-md">
       <div>
-        <HvTypography variant="title3">Baseline review</HvTypography>
-        <HvTypography variant="body" className="text-textSubtle mt-xs">
+        <HvTypography variant="title3" component="h1">
+          Baseline review
+        </HvTypography>
+        <HvTypography variant="body" className="mt-xs">
           Every arm rendered beside what the scorer found in it. The scores come
           from the function <code>npm run spike:score</code> calls, so the two
           cannot drift apart. A dash means nobody has recorded that arm.

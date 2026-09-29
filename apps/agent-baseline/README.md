@@ -29,8 +29,14 @@ Whether it holds to its own rules is checkable, not asserted:
 ```bash
 npm run spike:score apps/agent-baseline/src        # 0 off-system findings
 npx uikit-cli validate apps/agent-baseline/src     # no invalid props, no dead classes
-npm run test -w apps/agent-baseline                # the scorer's own calibration
+npm run test -w apps/agent-baseline                # the checkers' own calibration
+
+# and what none of those can see — needs `npm run dev` in another shell
+npm run spike:render -- http://localhost:5173/#overview
 ```
+
+Note the `--`: without it npm keeps the flags for itself and the scope is
+silently dropped, which looks exactly like a clean run.
 
 ### Why not `@pentaho/app-shell-ui`
 
@@ -70,16 +76,52 @@ is the claim.
 
 Everything the 7482 measurement needs is in this app:
 
-| Path                | What it is                                       |
-| ------------------- | ------------------------------------------------ |
-| `src/product/`      | the surface an agent writes into                 |
-| `src/review/`       | the viewer, and the scenario and arm definitions |
-| `baseline/score.ts` | the scorer, shared with `npm run spike:score`    |
-| `baseline/runs/`    | recorded arm outputs                             |
-| `baseline/*.md`     | method and results                               |
+| Path                       | What it is                                       |
+| -------------------------- | ------------------------------------------------ |
+| `src/product/`             | the surface an agent writes into                 |
+| `src/review/`              | the viewer, and the scenario and arm definitions |
+| `baseline/score.ts`        | the scorer, shared with `npm run spike:score`    |
+| `baseline/render-check.ts` | the rendered-page checks, `npm run spike:render` |
+| `baseline/runs/`           | recorded arm outputs                             |
+| `baseline/*.md`            | method and results                               |
 
 The component descriptions this app's arms are given come from elsewhere:
 `packages/cli` generates them as its build step. Nothing here produces them.
+
+## The rendered page
+
+Three layers read source — `tsc` the types, `validate` the class names, the
+scorer the patterns — and all three are blind to what the browser produced.
+`bgcolor="atmo1"` passes every one of them and is discarded by the browser,
+because `HvColorAny` widens to `string`.
+
+`render-check.ts` is in two halves, and the split is the point:
+
+- **Accessibility is `axe-core`'s**, not ours. It is the canonical WCAG
+  implementation, this repository already runs it under
+  `@storybook/addon-a11y`, and the hand-rolled contrast check it replaced was
+  measurably worse — three proven defects, each a detail of the specification
+  rather than an error in the arithmetic. They are fixtures in
+  `render-check.test.ts` so the instinct to rewrite it has to delete a failing
+  test first.
+- **The UI Kit's own silent failures** are ours, because no accessibility tool
+  covers them: a token name the browser refuses, a class that paints nothing, a
+  control no keyboard reaches, a page that scrolls sideways. Each was checked
+  against a full axe run to be sure it is not a reimplementation.
+
+### Scope, when the page contains its own specimens
+
+The review screen renders recorded arm output inside the viewer's chrome, so an
+unscoped run mixes two populations — defects in the instrument and defects in
+the thing being measured. `--scope` separates them:
+
+```bash
+npm run spike:render -- http://localhost:5173/#review                              # 5 findings
+npm run spike:render -- http://localhost:5173/#review --scope "section:nth-of-type(3)"  # 1
+```
+
+That one is a `heading-order` violation inside `arm3-lookup/1-form-panel.tsx`:
+agent output, and therefore data. `tsc`, `validate` and the scorer all pass it.
 
 ## Baseline review
 
