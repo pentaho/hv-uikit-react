@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useId, useMemo, useState } from "react";
 import {
   HvButton,
   HvLoading,
@@ -6,13 +6,22 @@ import {
   HvTypography,
 } from "@pentaho/uikit-react-core";
 
+import type { RenderFinding } from "../../baseline/rules.ts";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Findings } from "./Findings";
+import { RenderFindingsList, RenderProbe } from "./RenderFindings";
 import { findRun, runPath } from "./runs";
 import type { Arm, Scenario } from "./scenarios";
 
 export function ArmPanel({ arm, scenario }: { arm: Arm; scenario: Scenario }) {
   const [showSource, setShowSource] = useState(false);
+  // `null` is "not measured yet", which reads differently from "measured, and
+  // found nothing" — a distinction the panel shows rather than flattens.
+  const [rendered, setRendered] = useState<RenderFinding[] | null>(null);
+  // Scoping the probe to this panel is what keeps it from measuring the viewer
+  // around it: the chrome's defects are not the arm's.
+  const specimenId = useId().replace(/:/g, "");
+  const onResult = useCallback((f: RenderFinding[]) => setRendered(f), []);
 
   const run = findRun(arm.id, scenario.slug);
   const load = run?.load;
@@ -42,7 +51,7 @@ export function ArmPanel({ arm, scenario }: { arm: Arm; scenario: Scenario }) {
         </div>
       </header>
 
-      <div className="p-md flex-1 min-h-160px">
+      <div id={specimenId} className="p-md flex-1 min-h-160px">
         <ErrorBoundary
           key={run.path}
           fallback={(error) => (
@@ -61,6 +70,9 @@ export function ArmPanel({ arm, scenario }: { arm: Arm; scenario: Scenario }) {
         >
           <Suspense fallback={<HvLoading small />}>
             <Generated {...(scenario.props ?? {})} />
+            {run.compiler.errors ? null : (
+              <RenderProbe scope={`#${specimenId}`} onResult={onResult} />
+            )}
           </Suspense>
         </ErrorBoundary>
       </div>
@@ -83,6 +95,8 @@ export function ArmPanel({ arm, scenario }: { arm: Arm; scenario: Scenario }) {
       ) : null}
 
       {run.findings ? <Findings findings={run.findings} /> : null}
+
+      {run.compiler.errors ? null : <RenderFindingsList findings={rendered} />}
 
       <footer className="border-t-1 border-t-solid border-border">
         <HvButton

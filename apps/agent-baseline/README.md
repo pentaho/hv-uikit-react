@@ -30,6 +30,7 @@ Whether it holds to its own rules is checkable, not asserted:
 npm run spike:score apps/agent-baseline/src        # 0 off-system findings
 npx uikit-cli validate apps/agent-baseline/src     # no invalid props, no dead classes
 npm run test -w apps/agent-baseline                # the checkers' own calibration
+npm run test:ui -w apps/agent-baseline             # the same, in a browser
 
 # and what none of those can see — needs `npm run dev` in another shell
 npm run spike:render -- http://localhost:5173/#overview
@@ -81,7 +82,8 @@ Everything the 7482 measurement needs is in this app:
 | `src/product/`             | the surface an agent writes into                 |
 | `src/review/`              | the viewer, and the scenario and arm definitions |
 | `baseline/score.ts`        | the scorer, shared with `npm run spike:score`    |
-| `baseline/render-check.ts` | the rendered-page checks, `npm run spike:render` |
+| `baseline/rules.ts`        | the rendered-page rules both callers share       |
+| `baseline/render-check.ts` | the CLI over them, `npm run spike:render`        |
 | `baseline/runs/`           | recorded arm outputs                             |
 | `baseline/*.md`            | method and results                               |
 
@@ -108,6 +110,24 @@ because `HvColorAny` widens to `string`.
   covers them: a token name the browser refuses, a class that paints nothing, a
   control no keyboard reaches, a page that scrolls sideways. Each was checked
   against a full axe run to be sure it is not a reimplementation.
+
+### In the viewer, not only the terminal
+
+The review screen runs the same checks on each arm panel it has already
+mounted — `axe-core` plus `baseline/rules.ts` — so a rendered defect appears
+beside the scorer's findings instead of in terminal scrollback. Arm 3's
+`heading-order` violation shows up there, under an arm whose static score is
+zero.
+
+The rules live in `rules.ts` as one self-contained function precisely so the two
+callers cannot disagree: `render-check.ts` ships it into a Playwright page,
+the viewer calls it directly. It is the same rule the scorer follows.
+
+Two things the viewer has to get right, both found by it being wrong first:
+`axe.run` refuses to run concurrently, so the panels queue rather than racing —
+un-queued, two of three sat on "Measuring…" forever; and an arm the compiler
+rejected is not measured at all, because an arm that does not build has no
+rendered output worth judging.
 
 ### Scope, when the page contains its own specimens
 

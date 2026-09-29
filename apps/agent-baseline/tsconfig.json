@@ -1,5 +1,8 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["src"],
+  // `baseline/rules.ts` is browser code that both sides run: the viewer imports
+  // it directly, and `render-check.ts` ships it into a Playwright page. It is
+  // listed here as well as in the node project for that reason.
+  "include": ["src", "baseline/rules.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

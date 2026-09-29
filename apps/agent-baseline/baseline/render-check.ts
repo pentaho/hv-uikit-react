@@ -28,6 +28,8 @@ import { parseArgs } from "node:util";
 import axe from "axe-core";
 import type { Page } from "playwright";
 
+import { uikitRules, type RenderFinding } from "./rules.ts";
+
 export interface RenderCheckOptions {
   /**
    * Limit every check to one subtree.
@@ -41,12 +43,7 @@ export interface RenderCheckOptions {
   scope?: string;
 }
 
-export interface RenderFinding {
-  rule: string;
-  detail: string;
-  /** A selector or text snippet identifying the element, for a human. */
-  where: string;
-}
+export type { RenderFinding };
 
 /**
  * Accessibility, by the canonical implementation.
@@ -106,138 +103,15 @@ async function axeFindings(
 }
 
 /**
- * The failure modes axe has no rule for, because they are not accessibility
- * defects — they are the UI Kit's own ways of silently doing nothing.
+ * The failure modes axe has no rule for, run inside the page.
  *
- * Each was verified against a full axe run to be sure it is not a
- * reimplementation of something canonical.
+ * The rules themselves live in `rules.ts` because the review viewer runs the
+ * same ones on arm panels it has already mounted, and two copies could
+ * disagree. `page.evaluate` serialises the function by source, which is why
+ * that module exports one self-contained function.
  */
-async function uikitFindings(
-  page: Page,
-  scope?: string,
-): Promise<RenderFinding[]> {
-  const findings: RenderFinding[] = [];
-
-  // 1. A design-token name the browser refuses. `tsc` accepts
-  //    `bgcolor="atmo1"` because `HvColorAny` widens to csstype's
-  //    `Property.Color`, which is `string`; `getColor` finds no such token and
-  //    passes the name through; the browser drops the declaration. Every static
-  //    layer is silent — `validate` reads class names, not prop values — and the
-  //    element renders transparent. This app shipped exactly that bug.
-  const badTokens = await page.evaluate((sel) => {
-    const root =
-      (sel ? document.querySelector(sel) : document.body) ?? document.body;
-    const seen = new Set<string>();
-    for (const el of [root, ...root.querySelectorAll("*")]) {
-      const s = getComputedStyle(el);
-      for (const name of s) {
-        if (!name.startsWith("--")) continue;
-        const value = s.getPropertyValue(name).trim();
-        // Name and shape both have to agree, because either alone is wrong.
-        // By name only: `--uikit-colors-shadow` holds a five-part box-shadow
-        // and is correct. By shape only: `--uikit-breakpoints-unit: px` is a
-        // bare word and also correct. What is being looked for is a property
-        // that promises a colour and holds a single bare word instead of one —
-        // which is what a token name that does not exist looks like.
-        if (!/colou?r$/i.test(name)) continue;
-        if (!/^[a-zA-Z][\w-]*$/.test(value)) continue;
-        if (CSS.supports("color", value)) continue;
-        // Custom properties inherit, so one bad value reaches every descendant.
-        // Report the value, not each element that inherited it.
-        seen.add(`${name}: ${value}`);
-      }
-    }
-    return [...seen];
-  }, scope);
-  for (const detail of badTokens)
-    findings.push({
-      rule: "dead-token",
-      detail: `${detail} — not a colour the browser accepts`,
-      where: "custom property",
-    });
-
-  // 2. Elements that take space but paint nothing — the signature of a class
-  //    that resolved to no CSS. `validate` catches a class name it does not
-  //    recognise; this catches the case where the name is real and the rule
-  //    still produced nothing.
-  const invisible = await page.evaluate((sel) => {
-    const root =
-      (sel ? document.querySelector(sel) : document.body) ?? document.body;
-    const out: string[] = [];
-    for (const el of root.querySelectorAll("[class]")) {
-      const cls = el.getAttribute("class") ?? "";
-      if (!/\b(bg|border)-/.test(cls)) continue;
-      const s = getComputedStyle(el);
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
-      // Every side, not just the top: `border-b-1` paints a bottom border and
-      // an only-top check reported three correct headers in this app as dead.
-      const paintsBorder = [
-        s.borderTopWidth,
-        s.borderRightWidth,
-        s.borderBottomWidth,
-        s.borderLeftWidth,
-      ].some((w) => Number.parseFloat(w) > 0);
-      // A gradient paints through background-image while background-color
-      // stays transparent, so colour alone would call it dead.
-      const paintsBg =
-        !/rgba\(0, 0, 0, 0\)/.test(s.backgroundColor) ||
-        s.backgroundImage !== "none";
-      if (/\bbg-/.test(cls) && !paintsBg)
-        out.push(`${cls.slice(0, 50)} — bg- class paints no background`);
-      else if (/\bborder-\w/.test(cls) && !paintsBorder)
-        out.push(`${cls.slice(0, 50)} — border- class paints no border`);
-    }
-    return out;
-  }, scope);
-  for (const detail of invisible)
-    findings.push({ rule: "no-effect", detail, where: "element" });
-
-  // 3. Content wider than the viewport. Not an axe rule, and not a WCAG
-  //    failure on its own — just a layout that is broken in a way no source
-  //    read reveals.
-  // Skipped under a scope: horizontal overflow is a property of the page, and
-  // a subtree that is wider than the viewport may be correctly scrollable.
-  const overflow = scope
-    ? null
-    : await page.evaluate(() => {
-        const d = document.documentElement;
-        return d.scrollWidth > d.clientWidth
-          ? { scroll: d.scrollWidth, client: d.clientWidth }
-          : null;
-      });
-  if (overflow)
-    findings.push({
-      rule: "overflow",
-      detail: `page scrolls horizontally: ${overflow.scroll}px into ${overflow.client}px`,
-      where: "document",
-    });
-
-  // 4. Controls a keyboard cannot reach. axe ships no stable rule for this —
-  //    `focus-order-semantics` is experimental and off by default — and an
-  //    `onClick` on a `div` type-checks, lints, renders correctly, and is
-  //    unusable without a mouse.
-  const unreachable = await page.evaluate((sel) => {
-    const root =
-      (sel ? document.querySelector(sel) : document.body) ?? document.body;
-    return [
-      ...root.querySelectorAll('[role="button"], [role="tab"], [role="link"]'),
-    ]
-      .filter((el) => {
-        const ti = el.getAttribute("tabindex");
-        return ti === null || Number.parseInt(ti, 10) < 0;
-      })
-      .map((el) => el.textContent?.trim().slice(0, 40) ?? el.tagName);
-  }, scope);
-  for (const where of unreachable)
-    findings.push({
-      rule: "unreachable",
-      detail: "interactive but not focusable by keyboard",
-      where,
-    });
-
-  return findings;
-}
+const uikitFindings = (page: Page, scope?: string) =>
+  page.evaluate(uikitRules, scope);
 
 /** Run every check against a loaded page. */
 export async function renderCheck(
