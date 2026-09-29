@@ -134,7 +134,15 @@ export function BaselineReview() {
 
       <div className="flex gap-md flex-wrap items-start">
         {ARMS.map((arm) => (
-          <ArmPanel key={arm.id} arm={arm} scenario={selected} />
+          <ArmPanel
+            // Keyed by scenario as well as arm: keyed by arm alone the panel
+            // survived a scenario change, so its measured findings stayed on
+            // screen against the next specimen. It reported a heading-order
+            // violation on an arm with no heading in it.
+            key={`${arm.id}-${selected.slug}`}
+            arm={arm}
+            scenario={selected}
+          />
         ))}
       </div>
     </div>
