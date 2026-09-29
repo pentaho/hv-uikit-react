@@ -29,9 +29,9 @@ retrievability experiment, and this file.
 ```bash
 npm run build -w packages/cli      # generate the description index
 npm test                           # includes the CLI and doc-file checks
-npm run test -w apps/agent-baseline  # the scorer's calibration
+npm run test -w agent-baseline  # the scorer's calibration
 npm run spike:score <path>         # count off-system findings in generated code
-npm run dev -w apps/agent-baseline # the target app, and each arm beside its score
+npm run dev -w agent-baseline # the target app, and each arm beside its score
 
 npx uikit-cli describe <C>         # what an agent actually calls
 npx uikit-cli describe <C> --dense

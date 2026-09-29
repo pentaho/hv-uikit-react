@@ -50,7 +50,7 @@ arm nobody has recorded as missing.
 
 ```bash
 npm run build -w packages/cli      # generate the description index
-npm run dev -w apps/agent-baseline # render and score every recorded arm
+npm run dev -w agent-baseline # render and score every recorded arm
 npm run spike:score apps/agent-baseline/baseline/runs/<arm>   # the same numbers, in CI form
 ```
 

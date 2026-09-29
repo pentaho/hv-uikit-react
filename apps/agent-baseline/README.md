@@ -4,7 +4,15 @@ The target an agent writes into during an HVUIKIT-7482 run, and the viewer that
 renders each arm beside its score.
 
 ```bash
-npm run dev -w apps/agent-baseline
+npm run dev -w agent-baseline
+```
+
+`-w` takes the workspace _name_, not its path, so that line works from the repo
+root and from this directory alike. `-w apps/agent-baseline` resolves relative
+to the current directory and fails from inside the app it names.
+
+```bash
+
 ```
 
 ## Why it has a product in it
@@ -29,8 +37,8 @@ Whether it holds to its own rules is checkable, not asserted:
 ```bash
 npm run spike:score apps/agent-baseline/src        # 0 off-system findings
 npx uikit-cli validate apps/agent-baseline/src     # no invalid props, no dead classes
-npm run test -w apps/agent-baseline                # the checkers' own calibration
-npm run test:ui -w apps/agent-baseline             # the same, in a browser
+npm run test -w agent-baseline                # the checkers' own calibration
+npm run test:ui -w agent-baseline             # the same, in a browser
 
 # and what none of those can see — needs `npm run dev` in another shell
 npm run spike:render -- http://localhost:5173/#overview
