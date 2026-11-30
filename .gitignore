@@ -52,3 +52,6 @@ examples/*/package-lock.json
 # agent evals run in containers (packages/cli/evals)
 .evals/
 packages/cli/evals/packs/
+
+# agent demo output (packages/agent/demo/run-demo.ts writes outside the repo by default)
+packages/agent/demo/shots/
