@@ -1,0 +1,56 @@
+{
+  "name": "@pentaho/uikit-react-agent",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "author": "UI Kit Team",
+  "description": "Prototype: lets an AI agent see and operate UI Kit screens through registered actions and WebMCP tools.",
+  "homepage": "https://github.com/pentaho/hv-uikit-react",
+  "sideEffects": false,
+  "keywords": [
+    "design-system",
+    "ui-kit",
+    "react",
+    "agent",
+    "webmcp"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pentaho/hv-uikit-react.git",
+    "directory": "packages/agent"
+  },
+  "license": "Apache-2.0",
+  "bugs": {
+    "url": "https://github.com/pentaho/hv-uikit-react/issues"
+  },
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest",
+    "demo": "vite demo",
+    "demo:shots": "node demo/run-demo.ts",
+    "clean": "rimraf dist"
+  },
+  "peerDependencies": {
+    "@pentaho/uikit-react-core": "^7.0.1",
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@pentaho/uikit-react-core": "*",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17"
+  },
+  "files": [
+    "dist"
+  ],
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@uikit/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  }
+}
