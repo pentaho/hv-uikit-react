@@ -84,6 +84,9 @@ export interface HvTagProps extends Omit<
  * - name: the label is the accessible name; a clickable tag must have a label
  * - selected: a selectable tag sets aria-pressed="true" only while selected; unselected it has no aria-pressed
  * - delete: the delete icon is not focusable on its own; keyboard users delete with Delete or Backspace on the tag
+ *
+ * @knownIssues
+ * - "color-contrast" on ".HvTag-root": a "warning" tag's text (#d97706 on #fffbeb) is 3.07:1, below WCAG AA 4.5:1; say the status in the label too
  */
 export const HvTag = forwardRef<
   // no-indent

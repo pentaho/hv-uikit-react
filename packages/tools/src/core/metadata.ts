@@ -47,6 +47,9 @@ export interface Component {
   }[];
   stateRules?: { name: string; description: string; rules?: string[] }[];
   a11y?: { role?: string; requirements: string[] };
+  /** Accessibility failures inside the component itself, which a project cannot fix: the axe rule, the
+   *  elements it fails on, and why (with what to use instead). */
+  knownIssues?: { rule: string; selector: string; why: string }[];
 }
 
 export interface LoadOptions {

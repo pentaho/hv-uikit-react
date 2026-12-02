@@ -23,6 +23,7 @@ The core build (`npm run build -w packages/core`, which runs `scripts/extract-co
 - `@variantSemantics`: every valid variant and what it is for, one line each: `- "variantName": meaning`, or `- "variantName" (alias): meaning`. Lookups print only the name and the meaning, so anything the reader needs (the prop that selects it, an alias) goes in the meaning.
 - `@stateRules`: how each state behaves and its accessibility implication: `- "stateName": behavior, implication`.
 - `@a11y`: a `role: <role>` line (with or without a leading dash), then `- aspect: requirement` lines.
+- `@knownIssues`: accessibility failures inside the component that a project cannot fix, until they are fixed here: `- "<axe rule>" on "<CSS selector>": why, and what to use instead`, with single quotes inside the selector. Checkers such as Pentaho Studio report matching failures as known rather than as the project's; remove the line with the fix.
 
 Names must be in double quotes; the extractor does not read backtick names.
 
