@@ -8,7 +8,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 type Json = Record<string, unknown>;
 type TokenType =
@@ -41,7 +41,9 @@ interface Theme {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const NS = "pentaho.uikit";
-const { pentaho: theme } = (await import(path.join(root, "dist/index.js"))) as {
+const { pentaho: theme } = (await import(
+  pathToFileURL(path.join(root, "dist/index.js")).href
+)) as {
   pentaho: Theme;
 };
 

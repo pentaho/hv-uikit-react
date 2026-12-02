@@ -7,7 +7,9 @@
   "distTag": "latest",
   "preDistTag": "next",
   "ignoreChanges": [
-    "**/*.md",
+    "**/README.md",
+    "**/CHANGELOG.md",
+    "**/AGENTS.md",
     "**/tests/**",
     "**/*.test.*",
     "**/stories/**",
