@@ -45,6 +45,7 @@ const PACKED = [
   "utils",
   "shared",
   "core",
+  "viz",
   "uno-preset",
   "config",
   "tools",
@@ -63,18 +64,18 @@ const TEMPLATES = [
   {
     name: "status-board",
     args: ["--features", "help-link"],
-    page: "Welcome",
+    page: "src/pages/Home/index.tsx",
   },
   {
     name: "listed-routes",
-    page: "Welcome",
+    page: "src/pages/Home/index.tsx",
     args: [
       "--no-auto-routes",
       "--features",
       "help-link,color-mode-switcher,app-switcher",
     ],
   },
-  { name: "plain-app", args: ["-t", "vite"], page: "Welcome" },
+  { name: "plain-app", args: ["-t", "vite"], page: "src/pages/Home/index.tsx" },
   {
     name: "job-health",
     args: ["-t", "plugin", "--title", "Job Health"],

@@ -283,6 +283,10 @@ function formatComponent(
       ...component.a11y.requirements.map((r) => `- ${r}`),
     ]);
   }
+  section(
+    "Known issues",
+    component.knownIssues?.map((k) => `- ${k.rule}: ${k.why}`),
+  );
 
   return out.join("\n").trimEnd();
 }

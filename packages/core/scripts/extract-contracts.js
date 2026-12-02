@@ -104,7 +104,8 @@ function parseJSDocTags(filePath) {
     if (
       candidate.includes("@variantSemantics") ||
       candidate.includes("@stateRules") ||
-      candidate.includes("@a11y")
+      candidate.includes("@a11y") ||
+      candidate.includes("@knownIssues")
     ) {
       jsdoc = candidate;
       break;
@@ -233,6 +234,28 @@ function parseA11y(content) {
 }
 
 /**
+ * Parse the component's own accessibility failures from @knownIssues, which a project cannot fix:
+ * `- "<axe rule>" on "<CSS selector>": why, and what to use instead` (single quotes inside the selector).
+ */
+function parseKnownIssues(content) {
+  // a line that doesn't start an item continues the one above (a long "why" wrapped in the JSDoc)
+  const items = [];
+  for (const line of content
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)) {
+    if (line.startsWith("-") || !items.length) items.push(line);
+    else items[items.length - 1] += ` ${line}`;
+  }
+  return items.map((line) => {
+    const match = line.match(/^-\s*"([^"]+)"\s+on\s+"([^"]+)"\s*:\s*(.+)$/);
+    if (!match)
+      throw new Error(`@knownIssues line not in the expected form: ${line}`);
+    return { rule: match[1], selector: match[2], why: match[3] };
+  });
+}
+
+/**
  * Extract component contract from JSDoc
  */
 function extractComponentContract(filePath, componentName) {
@@ -252,6 +275,9 @@ function extractComponentContract(filePath, componentName) {
       : undefined,
     stateRules: tags.stateRules ? parseStateRules(tags.stateRules) : undefined,
     a11y: tags.a11y ? parseA11y(tags.a11y) : undefined,
+    knownIssues: tags.knownIssues
+      ? parseKnownIssues(tags.knownIssues)
+      : undefined,
 
     tags: tags,
   };

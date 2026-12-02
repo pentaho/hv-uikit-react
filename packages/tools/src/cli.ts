@@ -34,7 +34,7 @@ program
   .option(
     "--agents <list>",
     `comma-separated: ${AGENT_NAMES.join(", ")}, or all`,
-    "claude,copilot",
+    "claude,copilot,codex",
   )
   .option(
     "--mcp",

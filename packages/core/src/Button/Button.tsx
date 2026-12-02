@@ -137,6 +137,9 @@ function parseVariant(variant: HvButtonVariant): [HvColorAny, Variant] {
  * - disabled state: aria-disabled=true; without focusableWhenDisabled the button is also natively disabled and out of the tab order
  * - selected state: aria-pressed reflects selected, for toggle buttons
  * - discoverable: set focusableWhenDisabled when a disabled button must stay discoverable by assistive technology
+ *
+ * @knownIssues
+ * - "color-contrast" on ".HvButton-root[data-color='warning'], .HvButton-root[data-color='positive']": the positive and warning variants (contained, subtle, ghost) write white or status-colored text below WCAG AA 4.5:1; use primary or secondarySubtle
  */
 export const HvButton = fixedForwardRef(function HvButton<
   C extends React.ElementType = "button",
