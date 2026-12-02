@@ -33,7 +33,7 @@ interface Answers {
 
 /** The coding agents `uikit-tools init --agents` knows; keep in sync with its AGENT_NAMES. */
 const AGENTS: string[] = ["claude", "copilot", "cursor", "codex", "gemini"];
-const DEFAULT_AGENTS = ["claude", "copilot"];
+const DEFAULT_AGENTS = ["claude", "copilot", "codex"];
 
 /** After creating: install the dependencies, then set up these coding agents with `uikit-tools init` (none: only install). */
 interface Setup {

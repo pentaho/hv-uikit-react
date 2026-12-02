@@ -3,10 +3,11 @@
 How coding agents and designers build Pentaho UI from the UI Kit itself: what exists, how each part works, and how the
 parts compose from a plain request to a packaged Pentaho plugin.
 
-**Status.** Everything here works in this repository and is covered by tests and end-to-end checks. None
-of it is in production: `@pentaho/uikit-tools` and this version of `@pentaho/uikit-cli` are held from release
-(`private`), plugins run on sample data and haven't been installed on a Pentaho server, and the Figma sync was proven on
-a branch of the Pentaho UI library (its main file untouched).
+**Status.** Everything here works in this repository and is covered by tests and end-to-end checks. What stands
+between it and release is collecting it on `feat/uikit-agent-tooling` and releasing `@pentaho/uikit-tools` with this version of `@pentaho/uikit-cli`
+(both held as `private`). A plugin from the template has run on a Pentaho 11.1 server, as a proof of concept. Agents
+write to Figma through Figma's MCP, proven on a branch of the Pentaho UI library (its main file untouched); keeping the
+library in sync from CI is on hold.
 
 ## The principle
 
@@ -64,6 +65,7 @@ flowchart LR
 | `templates/{app,vite,plugin}`                | (copied by the CLI)         | inside the CLI | Project templates, each with `AGENTS.md`                                                      |
 | `packages/config`                            | `@pentaho/uikit-config`     | yes            | Shared TypeScript and Prettier config the templates extend                                    |
 | `packages/figma`                             | `@pentaho/uikit-figma`      | private        | Figma sync file, Code Connect, agent scripts for variables, text styles and pages             |
+| `packages/cli/evals`                         | (repo only)                 | no             | A/B evals: an agent on a task with and without the tooling                                    |
 
 ## How each capability works
 
@@ -97,10 +99,11 @@ and internal imports. `uikit-tools lint` runs them with the oxlint the package s
 
 `init` writes a short `AGENTS.md` block that points agents at the lookups (Claude Code and Gemini also import the
 rules into every session) and, in a plugin, the plugin skills where each agent loads them: `.claude/skills` for Claude Code,
-`.agents/skills` for Codex and Gemini, either for Copilot and Cursor. For Claude Code it also adds a `Stop` hook that
-lints the project before the agent finishes and returns the findings once (an after-edit hook missed files written
-through the shell). `--mcp` adds each agent's MCP config; `--figma` the Figma skills. Agents: Claude Code, Copilot,
-Cursor, Codex and Gemini (`--agents`, default `claude,copilot`). It merges into existing JSON and JSONC configs and is
+`.agents/skills` for Codex and Gemini, either for Copilot and Cursor. For Claude Code, Codex and Copilot it also adds
+a stop hook (`.claude/settings.json`, `.codex/hooks.json`, `.github/hooks/uikit-tools.json`) that lints the project
+before the agent finishes and returns the findings once, as the block decision all three read (an after-edit hook
+missed files written through the shell). `--mcp` adds each agent's MCP config; `--figma` the Figma skills. Agents:
+Claude Code, Copilot, Cursor, Codex and Gemini (`--agents`, default `claude,copilot,codex`). It merges into existing JSON and JSONC configs and is
 idempotent; re-run it after a UI Kit upgrade to refresh the skills (an earlier `--mcp` or `--figma` is kept).
 
 ### 5. Skills
@@ -139,6 +142,15 @@ types). `uikit-cli shots` (`npm run shots`) screenshots the running views listed
   (a designer's edits kept, `compare`, `capture`) comes later. CI never publishes Code Connect: publishing writes to
   the library, so it is a manual step, agreed with the design team.
 
+### 8. Evals (`packages/cli/evals`)
+
+`run.ts <task>` creates the plugin, sets up a condition (`full`: `uikit-tools init`; `bare`: the same template with the
+tooling taken out, checked gone), runs Claude Code headless on the request in a container, then the gate (the plugin's
+own `check`, `build` and `package`, and its page coming up) and the review screenshots. `grade.ts` has a model judge
+the screenshots blind to the condition; `report.ts` compares the arms on acceptable (as counts) and effort (tokens by
+kind, turns, minutes), and states a difference only by fixed rules. Tasks, on demo data: `users` (a list with actions),
+`data-connection` (a settings form) and `report-usage` (a dashboard).
+
 ## How they compose
 
 The capabilities are independent and share one source, so any entry point leads to the same outputs.
@@ -158,27 +170,38 @@ review still catches what no check sees, such as an empty state at the top of an
 ```sh
 npm run build -w packages/styles -w packages/utils -w packages/shared -w packages/core -w packages/tools -w packages/cli
 npm test -w packages/tools -- --run           # tools: lookups, lint, init
-npm test -w packages/cli -- --run             # cli: create, package, shots
+npm test -w packages/cli -- --run             # cli: create, package, shots, evals
 npm run test:apps -w packages/cli             # each template's app: format, types, lint, build, tests
 npm test -w packages/figma -- --run           # figma: sync, pages, agent data, Code Connect
 npm run generate -w packages/figma -- --check # generated Figma files are current
 npm run test:e2e -w packages/tools            # packed tools in a fresh project
 npm run test:e2e -w packages/cli              # packed CLI: every template, dev, package
 npm run build -w packages/figma               # the agent scripts (packages/figma/README.md)
+packages/cli/evals/setup.sh && packages/cli/evals/batch.sh users  # agent evals: packages/cli/evals/README.md
 ```
 
-Package READMEs hold the details: `packages/tools/README.md`, `packages/cli/README.md`, `packages/figma/README.md`.
-The user-facing guides are in `apps/docs` (Working with AI, Pentaho plugins).
+Package READMEs hold the details: `packages/tools/README.md`, `packages/cli/README.md`, `packages/figma/README.md`,
+`packages/cli/evals/README.md`. The user-facing guides are in `apps/docs` (Working with AI, Pentaho plugins).
 
 ## Not done yet
 
+To release:
+
+- Merge each piece into `feat/uikit-agent-tooling`, the branch the agent tooling collects on.
 - Release `@pentaho/uikit-tools` and the TypeScript `@pentaho/uikit-cli` together, on purpose: both are `private` so
   the scheduled release skips them (the CLI's templates depend on uikit-tools); unmark both, and release the CLI as a
-  major (its Node range narrowed).
-- Measure whether the tooling helps: agent evals with and without it (a follow-up pull request).
-- Install a plugin on a Pentaho test server (it needs App Shell 3) and try one real request with a designer and a PM.
-- Apply the sync and publish Code Connect on the real library, with the design team's agreement.
-- Start a plugin directly from approved Figma frames: map each instance to its UI Kit component and props, through
-  published Code Connect (Figma's MCP returns it) or a key-to-component file generated beside the templates.
-- Type-check the code in the component notes, as `guides.test.ts` already does for rules and skills.
-- Run the library sync from CI on each UI Kit release, with designers' edits turned into proposals to code.
+  major (its Node range narrowed). In the same release, raise uikit-tools' peer ranges to the first
+  `@pentaho/uikit-react-core` and `@pentaho/uikit-styles` that ship the component metadata and the DTCG tokens
+  (7.1.0 if nothing else is released first; 7.0.1 and 7.0.0 on npm have neither). It can't be raised before: the
+  workspace's own versions would no longer satisfy it. Publish it as a version the local trials registry hasn't
+  seen, since an older `1.0.0` with a different layout is there.
+
+On hold:
+
+- Keeping the Pentaho UI library in sync: applying the sync and publishing Code Connect on the real library (with the
+  design team's agreement), running it from CI on each UI Kit release, and turning designers' edits into proposals to
+  code. Until then an agent writes to a Figma file through Figma's MCP.
+- Starting a plugin directly from approved Figma frames, through published Code Connect.
+- More evals: the three tasks ran 3 times per arm, enough for now. Later, more runs, a person checking the grader,
+  and held-out tasks written by others.
+- A real request on a Pentaho server with a designer and a PM.

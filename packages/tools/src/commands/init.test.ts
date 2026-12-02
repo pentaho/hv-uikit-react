@@ -245,6 +245,8 @@ describe("init", () => {
       expect.arrayContaining([
         ".cursor/mcp.json",
         ".codex/config.toml",
+        ".codex/hooks.json",
+        ".github/hooks/uikit-tools.json",
         "GEMINI.md",
         ".gemini/settings.json",
       ]),
@@ -255,6 +257,36 @@ describe("init", () => {
       JSON.parse(read(app, ".cursor/mcp.json")).mcpServers["hv-uikit"].command,
     ).toBe("npx");
     expect(runInit(app, { agents: "all", mcp: true }).written).toEqual([]);
+  });
+
+  it("gives Codex and Copilot the same lint hook when they finish, keeping Codex's other hooks", () => {
+    const hook = "npx --no-install uikit-tools hook";
+    mkdirSync(path.join(app, ".codex"));
+    const theirs = { hooks: [{ type: "command", command: "x" }] };
+    writeFileSync(
+      path.join(app, ".codex/hooks.json"),
+      JSON.stringify({ hooks: { Stop: [theirs] } }),
+    );
+    runInit(app, { agents: "codex,copilot" });
+    runInit(app, { agents: "codex,copilot" });
+    expect(JSON.parse(read(app, ".codex/hooks.json")).hooks.Stop).toEqual([
+      theirs,
+      { hooks: [{ type: "command", command: hook, timeout: 60 }] },
+    ]);
+    expect(JSON.parse(read(app, ".github/hooks/uikit-tools.json"))).toEqual({
+      version: 1,
+      hooks: {
+        Stop: [
+          {
+            type: "command",
+            bash: hook,
+            powershell: hook,
+            command: hook,
+            timeoutSec: 60,
+          },
+        ],
+      },
+    });
   });
 
   it("rejects an unknown agent", () => {

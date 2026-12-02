@@ -38,7 +38,8 @@
     "zod": "^3.25.76"
   },
   "peerDependencies": {
-    "@pentaho/uikit-react-core": "^7.0.0"
+    "@pentaho/uikit-react-core": "^7.0.0",
+    "@pentaho/uikit-styles": "^7.0.0"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
@@ -54,6 +55,10 @@
     "./lint": {
       "types": "./dist/lint/plugin.d.ts",
       "default": "./dist/lint/plugin.js"
+    },
+    "./init": {
+      "types": "./dist/commands/init.d.ts",
+      "default": "./dist/commands/init.js"
     },
     "./oxlint.json": "./oxlint.json",
     "./package.json": "./package.json"

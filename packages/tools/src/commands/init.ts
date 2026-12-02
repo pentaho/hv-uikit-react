@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { loadMetadata } from "../core/metadata.js";
 
 export interface InitOptions {
-  /** Comma-separated agent names, or `all`; default claude and copilot. */
+  /** Comma-separated agent names, or `all`; default claude, copilot and codex. */
   agents?: string;
   /** Also the `hv-uikit` MCP server (the same lookups as the CLI), for agents that prefer tools to commands. */
   mcp?: boolean;
@@ -257,6 +257,47 @@ const claudeSettings =
     };
   };
 
+/**
+ * Codex's hooks (`.codex/hooks.json`, read once the person trusts the project's hooks with `/hooks`): the same lint
+ * when the agent finishes, in Claude Code's shape; others' hooks stay.
+ */
+const codexHooks = (config: Json): Json => {
+  const stop: Json[] = config.hooks?.Stop ?? [];
+  return {
+    ...config,
+    hooks: {
+      ...config.hooks,
+      Stop: hasOurHook(stop)
+        ? stop
+        : [
+            ...stop,
+            { hooks: [{ type: "command", command: HOOK, timeout: 60 }] },
+          ],
+    },
+  };
+};
+
+/**
+ * GitHub Copilot's hooks (`.github/hooks/*.json`: Copilot CLI and the cloud agent, which reads them from the default
+ * branch): the same lint when the agent finishes. `Stop`, Copilot's alias of `agentStop`, sends the snake_case input
+ * the hook reads, as Claude Code and Codex do. This file is init's own.
+ */
+const copilotHooks = (): Json => ({
+  version: 1,
+  // bash and powershell are what Copilot runs; command is its cross-platform fallback
+  hooks: {
+    Stop: [
+      {
+        type: "command",
+        bash: HOOK,
+        powershell: HOOK,
+        command: HOOK,
+        timeoutSec: 60,
+      },
+    ],
+  },
+});
+
 /** Each agent's own files beyond AGENTS.md, which every agent reads. */
 const AGENTS: Record<string, (mcp: boolean) => [file: string, edit: Edit][]> = {
   claude: (mcp) => [
@@ -266,9 +307,16 @@ const AGENTS: Record<string, (mcp: boolean) => [file: string, edit: Edit][]> = {
       editJson(".claude/settings.json", claudeSettings(mcp)),
     ],
   ],
-  copilot: () => [],
+  copilot: () => [
+    [
+      ".github/hooks/uikit-tools.json",
+      editJson(".github/hooks/uikit-tools.json", copilotHooks),
+    ],
+  ],
   cursor: () => [],
-  codex: () => [],
+  codex: () => [
+    [".codex/hooks.json", editJson(".codex/hooks.json", codexHooks)],
+  ],
   gemini: () => [["GEMINI.md", withLine("@./AGENTS.md")]],
 };
 
@@ -350,7 +398,7 @@ function skillFiles(
   );
 }
 
-function agentsNamed(named = "claude,copilot") {
+function agentsNamed(named = "claude,copilot,codex") {
   if (named === "all") return AGENT_NAMES;
   const agents = named.split(",").map((a) => a.trim());
   const unknown = agents.filter((a) => !AGENTS[a]);

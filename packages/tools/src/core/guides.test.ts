@@ -97,6 +97,19 @@ describe("the guides' code", () => {
   });
 });
 
+/** The designers' component notes (`<Component>.md` beside the code), which `info` prints; they hold no code. */
+const notes = ["core", "viz", "widgets", "code-editor", "utils"].flatMap(
+  (pkg) => {
+    const src = path.join(repo, "packages", pkg, "src");
+    return readdirSync(src, { recursive: true })
+      .filter((f): f is string => typeof f === "string" && f.endsWith(".md"))
+      .map((f) => ({
+        file: `packages/${pkg}/src/${f}`,
+        text: readFileSync(path.join(src, f), "utf8"),
+      }));
+  },
+);
+
 /** Components and hooks the UI Kit's packages declare. */
 function declared() {
   const names = new Set<string>();
@@ -115,12 +128,17 @@ function declared() {
 }
 
 describe("names the guidance cites", () => {
+  it("reads the component notes", () => {
+    expect(notes.length).toBeGreaterThan(50);
+  });
+
   it("are components and hooks the UI Kit has", () => {
     const known = declared();
     // what agents reach for and the lookup answers ("there's no HvWizard"); keys are lowercase
     const notComponents = new Set(Object.keys(NOT_COMPONENTS));
     const sources = [
       ...guides.map((file) => ({ file, text: read(file) })),
+      ...notes,
       ...Object.values(NOT_COMPONENTS).map((text) => ({
         file: "NOT_COMPONENTS",
         text,
@@ -130,8 +148,12 @@ describe("names the guidance cites", () => {
     const unknown = sources.flatMap(({ file, text }) =>
       [...text.matchAll(/\b(?:use)?Hv[A-Z]\w*/g)]
         .map((m) => m[0])
+        // a plural ("HvAvatars") counts as its component
         .filter(
-          (name) => !known.has(name) && !notComponents.has(name.toLowerCase()),
+          (name) =>
+            !known.has(name) &&
+            !known.has(name.replace(/s$/, "")) &&
+            !notComponents.has(name.toLowerCase()),
         )
         .map((name) => `${file}: ${name}`),
     );

@@ -224,14 +224,27 @@ try {
     `the docs page lists the MCP tools: ${[...tools].join(", ")}`,
   );
 
-  // Claude Code's hook: before the agent finishes, the project's findings go back to it (exit 2)
+  // the stop hook (Claude Code, Codex, Copilot): before the agent finishes, the project's findings go back to it, as
+  // the block decision all three read; Codex and Copilot name the project by the input's cwd
   const hooked = tool(["hook"], {
-    input: JSON.stringify({ hook_event_name: "Stop", stop_hook_active: false }),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: app },
+    input: JSON.stringify({
+      hook_event_name: "Stop",
+      stop_hook_active: false,
+      cwd: app,
+    }),
     stdio: ["pipe", "pipe", "pipe"],
   });
+  const decision = (() => {
+    try {
+      return JSON.parse(hooked.out) as { decision?: string; reason?: string };
+    } catch {
+      return {};
+    }
+  })();
   assert(
-    hooked.code === 2 && Boolean(hooked.err?.includes("uikit(raw-elements)")),
+    hooked.code === 0 &&
+      decision.decision === "block" &&
+      Boolean(decision.reason?.includes("uikit(raw-elements)")),
     "uikit-tools hook returns the project's design problems before the agent finishes",
   );
 
