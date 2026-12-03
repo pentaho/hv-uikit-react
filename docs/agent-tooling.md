@@ -5,7 +5,10 @@ parts compose from a plain request to a packaged Pentaho plugin.
 
 **Status.** Everything here works in this repository and is covered by tests and end-to-end checks. What stands
 between it and release is collecting it on `feat/uikit-agent-tooling` and releasing `@pentaho/uikit-tools` with this version of `@pentaho/uikit-cli`
-(both held as `private`). A plugin from the template has run on a Pentaho 11.1 server, as a proof of concept. Agents
+(both held as `private`). A plugin an agent built from a plain request has run on a local Pentaho 11.1 server, on sample data, as a proof of
+concept, after an adaptation step outside the CLI (a script in the proof-of-concept repository renames the `@pentaho/*`
+shared-module imports to the `@hitachivantara/*` names in 11.1's import map, provides `react/jsx-runtime`, and adds
+`settings.xml` and `pluginmeta.json`); `uikit-cli package` output alone doesn't load on 11.1. Agents
 write to Figma through Figma's MCP, proven on a branch of the Pentaho UI library (its main file untouched); keeping the
 library in sync from CI is on hold.
 
@@ -181,7 +184,7 @@ packages/cli/evals/setup.sh && packages/cli/evals/batch.sh users  # agent evals:
 ```
 
 Package READMEs hold the details: `packages/tools/README.md`, `packages/cli/README.md`, `packages/figma/README.md`,
-`packages/cli/evals/README.md`. The user-facing guides are in `apps/docs` (Working with AI, Pentaho plugins).
+`packages/cli/evals/README.md`. The user-facing guides are in `apps/docs` (Working with AI, Pentaho plugins, From request to plugin).
 
 ## Not done yet
 
@@ -204,4 +207,5 @@ On hold:
 - Starting a plugin directly from approved Figma frames, through published Code Connect.
 - More evals: the three tasks ran 3 times per arm, enough for now. Later, more runs, a person checking the grader,
   and held-out tasks written by others.
+- The 11.1 adaptation in `uikit-cli package` (or a server that maps the `@pentaho/*` names), so its zip loads as it is.
 - A real request on a Pentaho server with a designer and a PM.
