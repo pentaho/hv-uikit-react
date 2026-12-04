@@ -51,8 +51,8 @@ The rules: `raw-elements`, `no-inline-style`, `no-raw-graphics`, `no-escape-hatc
 
 ## For tools that set up agents themselves
 
-`@pentaho/uikit-tools/init` exports what `init` writes, for a tool that builds an agent's context its own way (such as
-Pentaho Studio): `RULE_FILES`, the rule files in reading order, and `agentsBlock(rulesPath, { mcp, figma, plugin })`,
+`@pentaho/uikit-tools/init` exports what `init` writes, for a tool that builds an agent's context its own way:
+`RULE_FILES`, the rule files in reading order, and `agentsBlock(rulesPath, { mcp, figma, plugin })`,
 the AGENTS.md block that points at them.
 
 ## Running it with a real agent

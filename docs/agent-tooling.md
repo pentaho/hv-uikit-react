@@ -3,14 +3,11 @@
 How coding agents and designers build Pentaho UI from the UI Kit itself: what exists, how each part works, and how the
 parts compose from a plain request to a packaged Pentaho plugin.
 
-**Status.** Everything here works in this repository and is covered by tests and end-to-end checks. What stands
-between it and release is collecting it on `feat/uikit-agent-tooling` and releasing `@pentaho/uikit-tools` with this version of `@pentaho/uikit-cli`
-(both held as `private`). A plugin an agent built from a plain request has run on a local Pentaho 11.1 server, on sample data, as a proof of
-concept, after an adaptation step outside the CLI (a script in the proof-of-concept repository renames the `@pentaho/*`
-shared-module imports to the `@hitachivantara/*` names in 11.1's import map, provides `react/jsx-runtime`, and adds
-`settings.xml` and `pluginmeta.json`); `uikit-cli package` output alone doesn't load on 11.1. Agents
-write to Figma through Figma's MCP, proven on a branch of the Pentaho UI library (its main file untouched); keeping the
-library in sync from CI is on hold.
+**Status.** Everything here works in this repository and is covered by tests and end-to-end checks.
+`@pentaho/uikit-tools` and this version of `@pentaho/uikit-cli` are held as `private` until they're released together
+([Not done yet](#not-done-yet)). A plugin an agent built from a plain request has run on a local Pentaho 11.1 server,
+after an adaptation step outside the CLI. Agents write to Figma through Figma's MCP, proven on a branch of the Pentaho
+UI library; keeping the library in sync from CI is on hold.
 
 ## The principle
 
@@ -72,87 +69,40 @@ flowchart LR
 
 ## How each capability works
 
-### 1. Design context from code
+Each package's README holds the details; this is what each part does and where to read more.
 
-Each component carries contract JSDoc tags (`@variantSemantics`, `@stateRules`, `@a11y`; see
-`.github/instructions/component-contracts.instructions.md`) and a design note beside it. The core build runs
-`extract-contracts.js`, which merges both with the TypeScript props into `dist/component-metadata.json` and fails on a
-note that breaks the expected sections. Tokens come from `@pentaho/uikit-styles` as DTCG JSON, each with a note on its
-use (`tokens.notes.json`). Rules live in `packages/tools/rules/*.md`, one section per rule id
-(`tokens/colors`, `components/data-states`), and notes cite lint rules by id; a test fails on a citation that doesn't
-exist.
+1. **Design context from code.** Components carry contract JSDoc tags (`@variantSemantics`, `@stateRules`, `@a11y`;
+   `.github/instructions/component-contracts.instructions.md`) and a design note beside them. The core build
+   (`extract-contracts.js`) merges both with the TypeScript props into `dist/component-metadata.json`, and fails on a
+   note that breaks the expected sections. Tokens ship as DTCG JSON from `@pentaho/uikit-styles`, each with a note on
+   its use. Rules live in `packages/tools/rules/*.md`; notes cite lint rules by id, and a test fails on one that
+   doesn't exist.
+2. **Lookups and MCP** (`uikit-tools components | info | tokens | rules | rule`, `uikit-tools mcp`): answers read from
+   the installed UI Kit, so they match its version. [packages/tools](../packages/tools/README.md#commands)
+3. **Design rules as lint** (`uikit/*`, under oxlint or ESLint; `uikit-tools lint` works in any project).
+   [packages/tools](../packages/tools/README.md#lint)
+4. **Agent setup** (`uikit-tools init`): `AGENTS.md`, the rules, a stop hook that lints before the agent finishes, the
+   plugin skills, and with `--mcp` or `--figma` the MCP config or the Figma skills. Re-run it after an upgrade to
+   refresh the skills. [packages/tools](../packages/tools/README.md#set-up-an-app)
+5. **Skills**, loaded on demand:
 
-### 2. Lookups and the MCP server (`@pentaho/uikit-tools`)
+   | Skill                    | Entry point                    | Output                                                                       |
+   | ------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
+   | `pentaho-plugin`         | A request, or approved screens | A plugin from the template: views, sample data, a test per view, screenshots |
+   | `pentaho-plugin-package` | A built plugin                 | A checked, zipped plugin and a plain note for the PM                         |
+   | `pentaho-figma-screens`  | A request                      | Figma frames built from the Pentaho UI library, every value bound            |
+   | `pentaho-figma-review`   | Figma frames                   | A review against the system: components, tokens, content, states, a11y       |
 
-`uikit-tools components | info <Component>… | tokens [words] | rules | rule <id>` read the installed core's metadata and
-the installed styles' tokens, so answers match the UI Kit version in `node_modules`. `info` takes several components at
-once (`dialog` or `HvDialog`), suggests close names, spells out a named type's values and resolves hooks to their
-declaration; `--spec` adds the designers' spec.
-`uikit-tools mcp` serves the same text as MCP tools: `list_components`, `get_component`, `list_rules`, `get_rule`,
-`find_tokens` and `lint`, for agents that prefer tools to commands (`init --mcp`).
+   An approved design wins over the skill's defaults (a toolbar above what it acts on, `HvDialog` for a row's details
+   and edits, `ViewLayout` margins).
 
-### 3. Design rules as lint
-
-The `uikit/*` plugin runs under oxlint (`@pentaho/uikit-tools/oxlint.json`) and ESLint (`@pentaho/uikit-tools/lint`).
-Its lint rules (`uikit/*`; `uikit-tools rule <id>` explains one) catch raw elements where a component exists, inline styles, hardcoded values, sizes
-off the theme, deprecated props (read per file from the installed core's types), controls without accessible names
-and internal imports. `uikit-tools lint` runs them with the oxlint the package ships, so it works in any project.
-
-### 4. Agent setup (`uikit-tools init`)
-
-`init` writes a short `AGENTS.md` block that points agents at the lookups (Claude Code and Gemini also import the
-rules into every session) and, in a plugin, the plugin skills where each agent loads them: `.claude/skills` for Claude Code,
-`.agents/skills` for Codex and Gemini, either for Copilot and Cursor. For Claude Code, Codex and Copilot it also adds
-a stop hook (`.claude/settings.json`, `.codex/hooks.json`, `.github/hooks/uikit-tools.json`) that lints the project
-before the agent finishes and returns the findings once, as the block decision all three read (an after-edit hook
-missed files written through the shell). `--mcp` adds each agent's MCP config; `--figma` the Figma skills. Agents:
-Claude Code, Copilot, Cursor, Codex and Gemini (`--agents`, default `claude,copilot,codex`). It merges into existing JSON and JSONC configs and is
-idempotent; re-run it after a UI Kit upgrade to refresh the skills (an earlier `--mcp` or `--figma` is kept).
-
-### 5. Skills
-
-Lean, procedural instructions loaded on demand:
-
-| Skill                    | Entry point                    | Output                                                                       |
-| ------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
-| `pentaho-plugin`         | A request, or approved screens | A plugin from the template: views, sample data, a test per view, screenshots |
-| `pentaho-plugin-package` | A built plugin                 | A checked, zipped plugin and a plain note for the PM                         |
-| `pentaho-figma-screens`  | A request                      | Figma frames built from the Pentaho UI library, every value bound            |
-| `pentaho-figma-review`   | Figma frames                   | A review against the system: components, tokens, content, states, a11y       |
-
-When an approved design exists, its frames win over the skill's own defaults. Without one, the defaults hold: a toolbar
-row above what it acts on, `HvDialog` (not a drawer) for a row's details and edits, `ViewLayout` margins.
-
-### 6. Scaffolding and packaging (`@pentaho/uikit-cli`)
-
-`uikit-cli create <name> -t app|vite|plugin` copies a template, stamps the released versions and the name, and never
-prompts when given a name (so agents and CI can run it). Every template starts on one minimal page to replace. The
-plugin template has the App Shell frame, `ViewLayout` (with a slot for the view's primary action), sample data with
-states (`?samples=empty`, `{"$status": 503}`), `answerFromSamples()` for tests, and `npm run check` (format, lint,
-types). `uikit-cli shots` (`npm run shots`) screenshots the running views listed in `review/shots.json`;
-`uikit-cli package` builds, checks and zips a plugin for a server's plugin folder.
-
-### 7. Figma from code (`packages/figma`)
-
-- `npm run generate` writes `figma-sync.json` (Primitives, Color in light and dark, Spacing, Radius, Typography, with
-  scopes, CSS code syntax and notes; and text styles) and Code Connect templates for the library's components and
-  icons, from the tokens, the component metadata and `code-connect/library.json`. CI fails if they're stale
-  (`--check`).
-- `npm run build` writes the scripts an agent runs through Figma's MCP (`use_figma`): `core.js`, which stores the
-  code on the file once, then the variables and text styles, and each documentation page, drawn with the library's
-  components. Each script fits `use_figma`'s limit; a task's data comes packed, in slices, and its last script checks
-  the core and the data arrived unchanged before writing. It writes one way, the code winning; the two-way sync
-  (a designer's edits kept, `compare`, `capture`) comes later. CI never publishes Code Connect: publishing writes to
-  the library, so it is a manual step, agreed with the design team.
-
-### 8. Evals (`packages/cli/evals`)
-
-`run.ts <task>` creates the plugin, sets up a condition (`full`: `uikit-tools init`; `bare`: the same template with the
-tooling taken out, checked gone), runs Claude Code headless on the request in a container, then the gate (the plugin's
-own `check`, `build` and `package`, and its page coming up) and the review screenshots. `grade.ts` has a model judge
-the screenshots blind to the condition; `report.ts` compares the arms on acceptable (as counts) and effort (tokens by
-kind, turns, minutes), and states a difference only by fixed rules. Tasks, on demo data: `users` (a list with actions),
-`data-connection` (a settings form) and `report-usage` (a dashboard).
+6. **Scaffolding and packaging** (`uikit-cli create -t app|vite|plugin`, `package`, `shots`): never prompts when given
+   a name, so agents and CI can run it. [packages/cli](../packages/cli/README.md)
+7. **Figma from code** (`packages/figma`): `generate` writes the sync file and Code Connect templates (CI fails when
+   they're stale); `build` writes the scripts an agent runs through Figma's MCP. One way for now: the code wins, and
+   CI never writes to Figma. [packages/figma](../packages/figma/README.md)
+8. **Evals** (`packages/cli/evals`): an agent on a task with and without the tooling, gated by the plugin's own
+   checks, graded blind on screenshots. [packages/cli/evals](../packages/cli/evals/README.md)
 
 ## How they compose
 
@@ -183,8 +133,7 @@ npm run build -w packages/figma               # the agent scripts (packages/figm
 packages/cli/evals/setup.sh && packages/cli/evals/batch.sh users  # agent evals: packages/cli/evals/README.md
 ```
 
-Package READMEs hold the details: `packages/tools/README.md`, `packages/cli/README.md`, `packages/figma/README.md`,
-`packages/cli/evals/README.md`. The user-facing guides are in `apps/docs` (Working with AI, Pentaho plugins, From request to plugin).
+The user-facing guides are in `apps/docs`: Working with AI, Pentaho plugins, and From request to plugin.
 
 ## Not done yet
 
@@ -196,8 +145,8 @@ To release:
   major (its Node range narrowed). In the same release, raise uikit-tools' peer ranges to the first
   `@pentaho/uikit-react-core` and `@pentaho/uikit-styles` that ship the component metadata and the DTCG tokens
   (7.1.0 if nothing else is released first; 7.0.1 and 7.0.0 on npm have neither). It can't be raised before: the
-  workspace's own versions would no longer satisfy it. Publish it as a version the local trials registry hasn't
-  seen, since an older `1.0.0` with a different layout is there.
+  workspace's own versions would no longer satisfy it. Publish it above `1.0.0`: an older `1.0.0` snapshot sits
+  in the proof-of-concept plugins' local registry.
 
 On hold:
 
