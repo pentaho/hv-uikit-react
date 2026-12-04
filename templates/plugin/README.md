@@ -10,9 +10,10 @@ npm run dev       # the plugin in a local App Shell, its server calls answered f
 npm run check     # format, types and lint, with the UI Kit design rules
 npm test          # unit tests
 npm run package   # built, checked and zipped: my-plugin.zip, to unzip into a server's pentaho-solutions/system
+npm run shots     # with dev running, screenshots of the views in review/shots.json, into review/
 ```
 
-The server needs the App Shell and UI Kit versions the plugin is built with.
+The server needs the App Shell and UI Kit versions the plugin is built with. On Pentaho 11.1 the zip doesn't load as it is yet: see the guide's [known limits](https://pentaho.github.io/uikit-docs/master/app-shell/pentaho-plugins#known-limits).
 
 `samples.json` holds a response per server call (`"METHOD /path"`, `{param}` matching any value); open the page with `?samples=empty` (or run `SAMPLES=empty npm run dev`) to read `samples.empty.json` over it. The [Pentaho plugins guide](https://pentaho.github.io/uikit-docs/master/app-shell/pentaho-plugins#samples) covers the rest.
 

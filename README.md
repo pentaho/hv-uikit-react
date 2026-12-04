@@ -45,6 +45,14 @@ npx @pentaho/uikit-cli@latest create
 
 If you're adding UI Kit to an existing project, please follow our [Get Started](https://pentaho.github.io/uikit-docs/master/docs/get-started) guide for more information.
 
+## Working with AI 🤖
+
+Coding agents can build with UI Kit the way the team does. [`@pentaho/uikit-tools`](./packages/tools) (first release
+pending) gives them component, token and rule lookups, on the command line or over MCP; checks their code against the
+design rules as lint; and sets them up in a project with `init`. `uikit-cli create -t plugin` starts a Pentaho plugin.
+See the [Working with AI](https://pentaho.github.io/uikit-docs/master/docs/working-with-ai) guide, and
+[docs/agent-tooling.md](./docs/agent-tooling.md) for how the parts fit.
+
 ## Documentation
 
 See our documentation site [here](https://pentaho.github.io/uikit-docs/master/) for full how-to docs and guidelines.
