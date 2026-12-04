@@ -106,40 +106,24 @@ Each package's README holds the details; this is what each part does and where t
 
 ## How they compose
 
-The capabilities are independent and share one source, so any entry point leads to the same outputs.
-
-| Entry point             | Path                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| A plain request         | `pentaho-plugin` → lookups → `create -t plugin` → views → lint and checks → `package`      |
-| Approved screens        | Same, with the frames as the spec (they win over defaults)                                 |
-| A request, design first | `pentaho-figma-screens` → `pentaho-figma-review` → designer approves → as above            |
-| A UI Kit change         | `generate` → the Figma sync file and Code Connect → designers start from what can be built |
-
-Whatever the entry point, a person reviews the screenshots of every state and the agent's note of what it assumed:
-review still catches what no check sees, such as an empty state at the top of an empty page.
+The capabilities share one source, so any entry point (a plain request, approved screens, design first, or a UI Kit
+change) leads to the same outputs; [From request to plugin](../apps/docs/src/content/app-shell/from-request-to-plugin.mdx)
+walks through each. Whatever the entry point, a person reviews the screenshots of every state and the agent's note of
+what it assumed.
 
 ## Working on it
 
 ```sh
 npm run build -w packages/styles -w packages/utils -w packages/shared -w packages/core -w packages/tools -w packages/cli
-npm test -w packages/tools -- --run           # tools: lookups, lint, init
-npm test -w packages/cli -- --run             # cli: create, package, shots, evals
-npm run test:apps -w packages/cli             # each template's app: format, types, lint, build, tests
-npm test -w packages/figma -- --run           # figma: sync, pages, agent data, Code Connect
-npm run generate -w packages/figma -- --check # generated Figma files are current
-npm run test:e2e -w packages/tools            # packed tools in a fresh project
-npm run test:e2e -w packages/cli              # packed CLI: every template, dev, package
-npm run build -w packages/figma               # the agent scripts (packages/figma/README.md)
-packages/cli/evals/setup.sh && packages/cli/evals/batch.sh users  # agent evals: packages/cli/evals/README.md
 ```
 
-The user-facing guides are in `apps/docs`: Working with AI, Pentaho plugins, and From request to plugin.
+Then each package's tests, as its README says. The user-facing guides are in `apps/docs`: Working with AI, Pentaho
+plugins, and From request to plugin.
 
 ## Not done yet
 
 To release:
 
-- Merge each piece into `feat/uikit-agent-tooling`, the branch the agent tooling collects on.
 - Release `@pentaho/uikit-tools` and the TypeScript `@pentaho/uikit-cli` together, on purpose: both are `private` so
   the scheduled release skips them (the CLI's templates depend on uikit-tools); unmark both, and release the CLI as a
   major (its Node range narrowed). In the same release, raise uikit-tools' peer ranges to the first

@@ -94,7 +94,7 @@ Set up your agent as for any **UI Kit** app (see [Working with AI](/docs/working
 npx --no-install uikit-tools init
 ```
 
-The plugin's `AGENTS.md` lists its commands and structure. In a plugin, `init` also copies two skills where each agent reads them (`.claude/skills` for Claude Code, `.agents/skills` for Codex and Gemini, either for Copilot and Cursor): `pentaho-plugin`, which builds pages from a request or an approved Figma design on sample data and checks them, and `pentaho-plugin-package`, which packages the plugin and reports what the zip holds. `init --figma` adds the skills for Figma screens and design reviews. [From request to plugin](/app-shell/from-request-to-plugin) walks through each skill, the prompt to give it and what it hands back.
+The plugin's `AGENTS.md` lists its commands and structure. In a plugin, `init` also copies two skills: `pentaho-plugin`, which builds pages from a request or an approved Figma design on sample data and checks them, and `pentaho-plugin-package`, which packages the plugin and reports what the zip holds. `init --figma` adds the skills for Figma screens and design reviews. [From request to plugin](/app-shell/from-request-to-plugin) walks through each skill, the prompt to give it and what it hands back.
 
 ## Known limits
 

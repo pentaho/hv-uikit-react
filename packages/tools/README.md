@@ -27,16 +27,16 @@ The default is `--agents claude,copilot,codex`; pass one to set up only that age
 
 ## Commands
 
-| Command                        | Output                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `uikit-tools info <Component>` | Import, props and design guidance (the designers' note, variants, states, accessibility, the lint rules that check it). `info dialog` and `info HvDialog` both work; close names are suggested. Several at once (`info HvTable HvPagination`) give each one's guidance with its props by name. `--spec` adds the designers' spec (sizes and tokens); a hook (`info useHvSnackbar`) gives its declaration with its component's guidance. |
-| `uikit-tools components`       | Every component with a one-line description; `--limit` and `--offset` page through them.                                                                                                                                                                                                                                                                                                                                                |
-| `uikit-tools rules`            | Every design rule section by id (`<file>/<section>`).                                                                                                                                                                                                                                                                                                                                                                                   |
-| `uikit-tools rule <id>`        | A rule section as written (`rule tokens/colors`), a whole rule file (`rule tokens`), or the lint rule a finding cites (`rule uikit/raw-elements`).                                                                                                                                                                                                                                                                                      |
-| `uikit-tools tokens [words]`   | The theme tokens with their values (light and dark), what each is for, and where to use and avoid it; words filter them (`tokens border`).                                                                                                                                                                                                                                                                                              |
-| `uikit-tools lint [paths]`     | The design rules over files or folders (default: the current folder), with the oxlint this package ships, so it works in any project. Exit 1 on findings, 2 when it can't run.                                                                                                                                                                                                                                                          |
-| `uikit-tools hook`             | The stop hook `init` adds for Claude Code, Codex and Copilot: before the agent finishes, runs `lint` on the project and returns the findings to it, once (`{"decision": "block", "reason": …}` on stdout, which all three read).                                                                                                                                                                                                        |
-| `uikit-tools mcp`              | The `hv-uikit` MCP server on stdio, with `list_components`, `get_component`, `list_rules`, `get_rule`, `find_tokens` and `lint`, which return the same text as `components`, `info`, `rules`, `rule`, `tokens` and `lint`.                                                                                                                                                                                                              |
+| Command                        | Output                                                                                                                                                                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `uikit-tools info <Component>` | Import, props and design guidance (the designers' note, variants, states, accessibility, the lint rules that check it). Takes several names (`info dialog HvPagination`) and hooks; `--spec` adds the designers' spec.           |
+| `uikit-tools components`       | Every component with a one-line description; `--limit` and `--offset` page through them.                                                                                                                                         |
+| `uikit-tools rules`            | Every design rule section by id (`<file>/<section>`).                                                                                                                                                                            |
+| `uikit-tools rule <id>`        | A rule section as written (`rule tokens/colors`), a whole rule file (`rule tokens`), or the lint rule a finding cites (`rule uikit/raw-elements`).                                                                               |
+| `uikit-tools tokens [words]`   | The theme tokens with their values (light and dark), what each is for, and where to use and avoid it; words filter them (`tokens border`).                                                                                       |
+| `uikit-tools lint [paths]`     | The design rules over files or folders (default: the current folder), with the oxlint this package ships, so it works in any project. Exit 1 on findings, 2 when it can't run.                                                   |
+| `uikit-tools hook`             | The stop hook `init` adds for Claude Code, Codex and Copilot: before the agent finishes, runs `lint` on the project and returns the findings to it, once (`{"decision": "block", "reason": …}` on stdout, which all three read). |
+| `uikit-tools mcp`              | The `hv-uikit` MCP server on stdio, with `list_components`, `get_component`, `list_rules`, `get_rule`, `find_tokens` and `lint`, which return the same text as `components`, `info`, `rules`, `rule`, `tokens` and `lint`.       |
 
 ## Lint
 
@@ -55,20 +55,6 @@ The rules: `raw-elements`, `no-inline-style`, `no-raw-graphics`, `no-escape-hatc
 `RULE_FILES`, the rule files in reading order, and `agentsBlock(rulesPath, { mcp, figma, plugin })`,
 the AGENTS.md block that points at them.
 
-## Running it with a real agent
-
-`test:e2e` runs without an agent. To try a real one, keep the app it builds and run Claude Code there (this uses API credits):
-
-```bash
-npm run test:e2e -w packages/tools -- --keep    # prints "Working in <dir>"; the app is <dir>/app
-cd <dir>/app && npx --no-install uikit-tools init --mcp
-claude -p --strict-mcp-config --mcp-config .mcp.json --permission-mode dontAsk \
-  --allowedTools "Read Glob Grep Edit Write mcp__hv-uikit Bash(npx --no-install uikit-tools:*)" \
-  "Answer from the HV UI Kit rules and uikit-tools lookups, not from memory: which HvButton variant should a form's main action use?"
-```
-
-Expect the agent to call `get_component` and answer `primary`, one per form.
-
 ## Development
 
 ```bash
@@ -79,5 +65,3 @@ npm test -w packages/tools
 # In an app outside the repo (needs the builds above):
 npm run test:e2e -w packages/tools
 ```
-
-The end-to-end script packs styles, core and tools into a temporary app and checks that the CLI and MCP agree, that `lint` and the hook report a design problem, that the docs page names only commands and MCP tools that exist, and that upgrades reach the agent without re-running `init`.

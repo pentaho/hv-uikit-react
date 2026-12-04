@@ -44,9 +44,9 @@ npm run package   # uikit-cli package: build, check the bundles against plugin.j
 npm run shots     # uikit-cli shots: screenshot the running views listed in review/shots.json into review/
 ```
 
-`package` writes `<id>.zip`, to unzip into a Pentaho server's `pentaho-solutions/system`. A packaged plugin has run on a Pentaho 11.1 server, on sample data, but only after a proof-of-concept step outside the CLI: the bundles' `@pentaho/*` shared-module imports renamed to the `@hitachivantara/*` names 11.1's App Shell maps, `react/jsx-runtime` provided, and `settings.xml` and `pluginmeta.json` added. The zip alone doesn't load on 11.1 yet. The [Pentaho plugins guide](https://pentaho.github.io/uikit-docs/master/app-shell/pentaho-plugins) covers the project, the zip, samples, coding agents and the known limits.
+`package` writes `<id>.zip`, to unzip into a Pentaho server's `pentaho-solutions/system`. On Pentaho 11.1 the zip doesn't load as it is yet (see the guide's known limits). The [Pentaho plugins guide](https://pentaho.github.io/uikit-docs/master/app-shell/pentaho-plugins) covers the project, the zip, samples, coding agents and the known limits.
 
-`shots` takes every screenshot in one browser session, each at the full height of the App Shell's scrolling main panel. It uses the project's Playwright (the templates pin it) and its Chromium: `npx playwright install chromium` once, or it falls back to an installed Chrome. `review/shots.json` lists each shot (`[{ "name": "03-delete", "url": "http://localhost:5173/connections", "steps": [{ "click": "Delete" }] }]`); `npx uikit-cli shots --help` lists the steps (`click`, `fill`, `press`, `wait`), `width` and `dark`.
+`shots` uses the project's Playwright and Chromium (`npx playwright install chromium` once); `npx uikit-cli shots --help` describes `review/shots.json`.
 
 The CLI needs Node 22.22, 24.15 or 26 and later.
 
