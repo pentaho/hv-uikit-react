@@ -63,26 +63,6 @@ describe("create", () => {
     expect(JSON.parse(read(here, "package.json")).name).toBe("status-board");
   });
 
-  it("still accepts the earlier flag names", () => {
-    const { status, dir } = run([
-      "create",
-      "old",
-      "--app-shell-features",
-      "help-link",
-      "--disable-file-based-routing",
-    ]);
-    expect(status).toBe(0);
-    expect(read(dir, "old/app-shell.config.ts")).toContain("help-client");
-    expect(read(dir, "old/vite.config.ts")).toContain(
-      "autoViewsAndRoutes: false",
-    );
-    const plain = run(["create", "plain", "-w"]);
-    expect(plain.status).toBe(0);
-    expect(
-      fs.existsSync(path.join(plain.dir, "plain/app-shell.config.ts")),
-    ).toBe(false);
-  });
-
   it("lists views and menu itself with --no-auto-routes, and adds header features", () => {
     const { status, dir } = run([
       "create",

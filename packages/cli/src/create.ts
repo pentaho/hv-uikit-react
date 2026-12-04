@@ -291,30 +291,18 @@ export const createCommand = new Command("create")
     "--no-install",
     "don't install the dependencies, and don't ask (nor set up coding agents: uikit-tools init needs them installed)",
   )
-  // earlier names, still accepted
-  .addOption(new Option("-w, --without-app-shell").hideHelp())
-  .addOption(
-    new Option("--app-shell-features <list>")
-      .argParser(parseFeatures)
-      .hideHelp(),
-  )
-  .addOption(new Option("--disable-file-based-routing").hideHelp())
   .action(async function (this: Command, name: string | undefined) {
     const options = this.opts();
     const fromCli = (option: string) =>
       this.getOptionValueSource(option) === "cli";
 
-    const template: Template | undefined = options.withoutAppShell
-      ? "vite"
-      : fromCli("template")
-        ? options.template
-        : undefined;
-    const features = options.features ?? options.appShellFeatures;
-    const autoRoutes = options.disableFileBasedRouting
-      ? false
-      : fromCli("autoRoutes")
-        ? options.autoRoutes
-        : undefined;
+    const template: Template | undefined = fromCli("template")
+      ? options.template
+      : undefined;
+    const features: AppShellFeature[] | undefined = options.features;
+    const autoRoutes: boolean | undefined = fromCli("autoRoutes")
+      ? options.autoRoutes
+      : undefined;
 
     // --agents <list>, --no-agents (false: install only), or neither
     const agents: string[] | false | undefined = options.agents;
