@@ -157,6 +157,11 @@ export function UsersTable({
 }
 ```
 
+- As on Pentaho's own pages (Scheduler, Data Connections), the list is one card: the `HvTableSection` opens with a
+  toolbar row inside it, at its top (search on the left, `w-full md:w-80`; filters and the count on the right;
+  `flex flex-wrap items-center gap-sm p-sm`), then a 1px divider (`border-b border-b-solid border-borderSubtle` on
+  the row), the bulk actions, the table and its pagination. Page-wide actions (create, or Refresh on a list with
+  nothing to create) go in the page's header band, `ViewLayout`'s `actions`, not in the card.
 - The hooks add the selection column, the bulk-actions wiring and the paging: spread each `get…Props()` on its part,
   don't rebuild them. `table.selectedFlatRows` is the selection; `table.toggleAllRowsSelected(false)` clears it.
 - Before an action on the selection runs, confirm it in an `HvDialog` that names every row it acts on, in a scrolling

@@ -6,7 +6,7 @@ A Pentaho plugin's UI is an **App Shell** app that runs inside a Pentaho server'
 
 > [!NOTE]
 >
-> Pentaho plugins are in preview, and their server-side files are not yet verified on a Pentaho server: see [Known limits](#known-limits).
+> Pentaho plugins are in preview. A plugin built this way has run on a Pentaho 11.1 server, on sample data, after an adaptation step outside the CLI: see [Known limits](#known-limits). To have a coding agent build one from a request, see [From request to plugin](/app-shell/from-request-to-plugin).
 
 <Steps>
 
@@ -46,7 +46,7 @@ npm run package
 
 ### Install it on a server
 
-Unzip `job-health.zip` into the server's `pentaho-solutions/system` folder and restart the server. The zip holds one `job-health/` folder:
+Unzip `job-health.zip` into the server's `pentaho-solutions/system` folder and restart the server (on Pentaho 11.1, adapt it first: see [Known limits](#known-limits)). The zip holds one `job-health/` folder:
 
 | File                            | What it is                                                                                                 |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -94,11 +94,11 @@ Set up your agent as for any **UI Kit** app (see [Working with AI](/docs/working
 npx --no-install uikit-tools init
 ```
 
-The plugin's `AGENTS.md` lists its commands and structure. For Claude Code, `init` also adds two skills: `pentaho-plugin`, which builds pages from a request or an approved Figma design on sample data and checks them, and `pentaho-plugin-package`, which packages the plugin and reports what the zip holds. Other agents read the same skills from `node_modules/@pentaho/uikit-tools/skills`.
+The plugin's `AGENTS.md` lists its commands and structure. In a plugin, `init` also copies two skills where each agent reads them (`.claude/skills` for Claude Code, `.agents/skills` for Codex and Gemini, either for Copilot and Cursor): `pentaho-plugin`, which builds pages from a request or an approved Figma design on sample data and checks them, and `pentaho-plugin-package`, which packages the plugin and reports what the zip holds. `init --figma` adds the skills for Figma screens and design reviews. [From request to plugin](/app-shell/from-request-to-plugin) walks through each skill, the prompt to give it and what it hands back.
 
 ## Known limits
 
-- **Unverified on a server.** `plugin.xml`, `pentaho-app-shell.config.json` and the `webclient/` layout follow the platform's own plugins and the App Shell docs; they have not been tested on a Pentaho server yet.
+- **Pentaho 11.1 needs an adaptation step.** A packaged plugin has run on a local Pentaho 11.1 server, on sample data: the zip's layout (`plugin.xml`, `pentaho-app-shell.config.json`, `webclient/`) is what the server reads. But the zip from `uikit-cli package` alone doesn't load there: the bundles import the shared modules by their **UI Kit** 7 names (`@pentaho/*`), and 11.1's App Shell maps only the `@hitachivantara/*` names. A proof-of-concept script outside the CLI renamed those imports, provided `react/jsx-runtime`, and added `settings.xml` and `pluginmeta.json`; `uikit-cli` doesn't do this yet.
 - **Same versions as the server.** The server's App Shell loads the plugin's bundles, so it needs the App Shell and **UI Kit** versions the plugin was built with.
 - **Bundle size.** Each plugin bundles **UI Kit** core: about 330–500 kB per view.
 - **Samples ignore query strings.** `GET /api/jobs?page=2` answers from `GET /api/jobs`; use a state file for other data.

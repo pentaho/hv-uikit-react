@@ -25,5 +25,6 @@ If it names a problem, fix the project and run it again; never edit the zip or w
 
 - The zip, and that it installs by unzipping into a server's `pentaho-solutions/system`.
 - Its menu entry and views, and which states were seen on a screenshot.
-- Its limits: it runs on sample data; it needs a server with the App Shell and UI Kit versions it is built with; the
-  plugin conventions are inferred and not yet checked on a server; nothing was deployed.
+- Its limits: it runs on sample data; it needs a server with the App Shell and UI Kit versions it is built with; on
+  Pentaho 11.1 the zip alone doesn't load (its `@pentaho/*` shared-module imports need the `@hitachivantara/*` names
+  that server maps, an adaptation step outside the CLI); nothing was deployed.

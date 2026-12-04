@@ -69,12 +69,15 @@ place in `src/lib`, and pin it in tests (`vi.setSystemTime`).
 
 ## 4. The pages
 
-- Each page is its view, every state included, in the shared `ViewLayout` (it sets the page's margins; its `actions`
-  hold the page-wide action, `layout/page-header`). Look the components up first, several at once
-  (`npx --no-install uikit-tools info HvTable HvPagination`). The App Shell provides `HvProvider`, the theme, the
-  fonts, the page's `HvContainer` and the snackbar provider (call `useHvSnackbar`): don't add them.
-- Filters and the actions on what's listed in one toolbar row above what they act on, each control sized to its
-  content from `sm` up (`layout/narrow-screens`); `gap-sm` within a group, `gap-md` between groups.
+- Each page is its view, every state included, in the shared `ViewLayout`: Pentaho's own header band (a `bgContainer`
+  band with a 1px rule below: the h1, a one-line description, and its `actions`, the page-wide action at the right,
+  `layout/page-header`), then the content area on `bgPage`, padded, stacking bordered cards. Look the components up
+  first, several at once (`npx --no-install uikit-tools info HvTable HvPagination`). The App Shell provides
+  `HvProvider`, the theme, the fonts, the page's `HvContainer` and the snackbar provider (call `useHvSnackbar`): don't
+  add them.
+- Filters and the actions on what's listed in one toolbar row above what they act on (a list's: inside its card, at
+  the top, `table.md`), each control sized to its content from `sm` up (`layout/narrow-screens`); `gap-sm` within a
+  group, `gap-md` between groups.
 - With a design, build each approved screen with the components the lookups name; the frames (or their images)
   are the reference, and they win over this skill's defaults (a drawer they show, their row count). A layer
   that's no instance of the library (or named `GAP: …`) is built by hand: list it under **Built by hand**.

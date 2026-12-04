@@ -1,0 +1,138 @@
+import { Steps } from "nextra/components";
+
+# From request to plugin
+
+How to go from a request to a [Pentaho plugin](/app-shell/pentaho-plugins) installed on a server, with a coding agent doing the building and you reviewing what it hands back.
+
+> [!NOTE]
+>
+> This is in preview. Plugins built this way run on a local Pentaho 11.1 server: one on sample data, and one reading the server's live Scheduler with the signed-in user's session. Installing on 11.1 needs an extra step outside the CLI: see [Install it on a server](#install-it-on-a-server).
+
+## Where you start
+
+| You have                            | Path                                                                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A plain request                     | `pentaho-plugin` builds the plugin from it; `pentaho-plugin-package` packages it.                                                |
+| A request, and want to design first | `pentaho-figma-screens` draws the screens in Figma; `pentaho-figma-review` checks them; a designer approves them; then as below. |
+| Approved Figma frames               | `pentaho-plugin` builds the plugin with the frames as the spec: where they differ from the skill's defaults, the frames win.     |
+
+Each path ends in the same place: screenshots of every view and state, and a note of what the agent assumed, for a person to review. In the run above, the plugin was built from the request; Figma frames drawn by an agent from the library's components were made alongside it, for review, not as its source.
+
+## Set up
+
+Create the plugin with your agents set up:
+
+```sh
+npx @pentaho/uikit-cli@latest create job-health -t plugin --title "Job health" --agents claude
+cd job-health
+```
+
+`--agents` installs the dependencies and runs `uikit-tools init` for those agents: `claude`, `copilot`, `cursor`, `codex`, `gemini`, or `all`. In an existing plugin, or after a **UI Kit** upgrade, run `init` yourself:
+
+```sh
+npx --no-install uikit-tools init --agents claude
+```
+
+In a plugin (a folder with `plugin.json`), `init` copies the plugin skills, `pentaho-plugin` and `pentaho-plugin-package`, where each agent reads skills: `.claude/skills` for Claude Code, `.agents/skills` for Codex and Gemini, and either for Copilot and Cursor. Add `--figma` for the Figma skills, `pentaho-figma-screens` and `pentaho-figma-review` (`create` has no `--figma`: run `init --figma` after it). The Figma skills also need Figma's MCP server in your agent, with access to the file. [Working with AI](/docs/working-with-ai) covers the rest of `init`.
+
+Start a new agent session in the plugin's folder.
+
+## The skills
+
+Your agent picks the skill from what you ask. Each prompt below is enough; add what you know (who uses it, the data, what matters most).
+
+### `pentaho-plugin`: build the plugin
+
+```text
+A plugin for admins: how each scheduled job last ran, why one failed, and a way to run it again.
+```
+
+From approved frames:
+
+```text
+Build this plugin from the approved screens: <Figma link>.
+```
+
+The agent decides the views and the states each needs (loading, empty, error, details open, confirm), writes sample data in `samples.json` and a file per state, builds each page with **UI Kit** components after looking them up, writes a test per view, and runs the checks until they pass. It then runs the plugin and screenshots every view and state, the main one also at phone width and in dark mode, into `review/`.
+
+It hands back:
+
+- The screenshots of every view and state. A state it couldn't screenshot is listed as open, not done.
+- What it built and what is still open: its assumptions, and questions about the real server's data.
+- A note under four headings: **Library components used**, **Built by hand**, **Differs from code**, **Worth adding to the UI**.
+
+### `pentaho-plugin-package`: package it
+
+```text
+Package this plugin for the server.
+```
+
+The agent runs `npm run check`, fixes what it names, then `npm run package`. It hands back the zip, its menu entry and views, which states were seen on a screenshot, and its limits.
+
+### `pentaho-figma-screens`: design first
+
+```text
+Design screens in Figma for: <the request>. Use a draft file: <Figma link>.
+```
+
+The agent draws one frame per view and state, 1440 wide, from the Pentaho UI library's components, variables and text styles, in a draft file, never the library itself. A need the library doesn't cover becomes a layer named `GAP: <what>`. It hands back the file's link, the frames, what is still open, and the same four-heading note.
+
+### `pentaho-figma-review`: check the frames
+
+```text
+Review these frames against the UI Kit: <Figma link>.
+```
+
+The agent checks each frame for library components, tokens used for what they mean, content, accessibility in light and dark, and missing states. It hands back the findings per frame, most important first, each with the layer and the fix, and the design-system gaps. It changes the file only when asked.
+
+## Check
+
+The agent checks as it goes; you can run the same checks:
+
+```sh
+npm run check   # format, types and lint, with the UI Kit design rules
+npm test        # a test per view, on the samples
+npm run shots   # with npm run dev running: the screenshots listed in review/shots.json
+```
+
+Each lint finding names its rule and what to use instead, such as `onClick on raw <div> — keyboards can't reach it; use HvButton`; `npx --no-install uikit-tools rule uikit/<name>` explains a rule.
+
+For Claude Code, Codex and GitHub Copilot (CLI and cloud agent), `init` also adds a hook that lints the project when the agent is about to finish and sends any findings back to it, once, to fix first. Codex runs it after you trust the project's hooks with `/hooks`. Cursor and Gemini don't get the hook: ask them to run `npm run check`.
+
+Checks don't see everything. Review the screenshots, the states above all.
+
+## Package
+
+```sh
+npm run package
+```
+
+`npm run package` (`uikit-cli package`) builds the plugin, checks there is a bundle for every view in `plugin.json`, and writes `job-health.zip`. Pass `--built` to package an existing build.
+
+## Install it on a server
+
+<Steps>
+
+### Copy it in
+
+Unzip `job-health.zip` into the server's `pentaho-solutions/system` folder. It holds one `job-health/` folder.
+
+### Restart the server
+
+The plugin's menu entry then appears in the server's App Shell; on Pentaho 11.1, only after the step below.
+
+</Steps>
+
+> [!WARNING]
+>
+> **On Pentaho 11.1, the zip from `uikit-cli package` doesn't load as it is.** The plugin imports the shared modules by their **UI Kit** 7 names (`@pentaho/*`), and 11.1's App Shell maps only the older `@hitachivantara/*` names. To run on 11.1, the plugin was adapted by a proof-of-concept script outside the CLI, which renames those imports, provides `react/jsx-runtime`, and adds the `settings.xml` and `pluginmeta.json` the platform's own plugins ship. That step isn't part of `uikit-cli` yet.
+
+## Known limits
+
+- **11.1 needs the adaptation step** above; `uikit-cli package` alone doesn't load there.
+- **Real data is the plugin's job.** One plugin reads the server's Scheduler live on 11.1 (read-only, the user's session); writes, and broad error and permission handling, haven't been tried on a server.
+- **Same versions as the server.** The server's App Shell loads the plugin's bundles, so it needs the App Shell and **UI Kit** versions the plugin was built with.
+- **Figma is a separate path.** The agent reads approved frames through Figma's MCP server; a frame isn't turned into code automatically.
+- **A person reviews.** Screenshots and the agent's note are the review; no check replaces it.
+
+See also the plugin's own [known limits](/app-shell/pentaho-plugins#known-limits).

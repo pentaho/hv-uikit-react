@@ -51,7 +51,7 @@ npx --no-install uikit-tools init
 | `.claude/`       | For Claude Code: a hook that lints the project before it finishes, the read-only lookups and screenshots allowed without asking, and the Pentaho plugin skills. |
 | `.github/hooks/` | For GitHub Copilot (CLI and cloud agent): the same hook that lints the project before it finishes.                                                              |
 
-Choose the agents with `--agents`: `claude`, `copilot`, `cursor`, `codex`, `gemini`, or `all`. Add `--mcp` for the `hv-uikit` MCP server in each agent's configuration (`.mcp.json`, `.vscode/mcp.json`…), and `--figma` for the skills for Figma screens and design reviews. Commit these files so your team shares the setup, then start a new agent session. Running `init` again is safe: it only rewrites its own block and entries. For the Pentaho plugin skills, see [Pentaho plugins](/app-shell/pentaho-plugins#with-a-coding-agent).
+Choose the agents with `--agents`: `claude`, `copilot`, `cursor`, `codex`, `gemini`, or `all`. Add `--mcp` for the `hv-uikit` MCP server in each agent's configuration (`.mcp.json`, `.vscode/mcp.json`…), and `--figma` for the skills for Figma screens and design reviews. Commit these files so your team shares the setup, then start a new agent session. Running `init` again is safe: it only rewrites its own block and entries. For the Pentaho plugin skills, see [Pentaho plugins](/app-shell/pentaho-plugins#with-a-coding-agent), and for the whole path from a request to a plugin on a server, [From request to plugin](/app-shell/from-request-to-plugin).
 
 Then, depending on your agent:
 
@@ -114,7 +114,7 @@ These print exactly what your agent gets from `get_component` and `get_rule`.
 
 ### Lint your code
 
-`npx --no-install uikit-tools lint src` checks your code against the design rules in any project, with no setup. Your agent runs it through the `lint` MCP tool, and Claude Code before it finishes, through the hook `init` adds.
+`npx --no-install uikit-tools lint src` checks your code against the design rules in any project, with no setup. Your agent runs it through the `lint` MCP tool, and Claude Code, Codex and GitHub Copilot before they finish, through the hook `init` adds.
 
 To see the findings in your editor and CI too, add the UI Kit preset after your other oxlint presets (apps created with `uikit-cli create` use oxlint). It needs oxlint 1.63 or later:
 
@@ -131,7 +131,7 @@ It reports native elements that have a **UI Kit** component (`<button>` instead 
 
 ## Keep it current
 
-Upgrade the UI Kit packages as usual: the design rules and component guidance come with them, with no need to run `init` again (except to refresh the skills it copies for Claude Code). Restart your agent's MCP server to pick up the change; the command line reads it right away.
+Upgrade the UI Kit packages as usual: the design rules and component guidance come with them, with no need to run `init` again (except to refresh the skills it copies). Restart your agent's MCP server to pick up the change; the command line reads it right away.
 
 ## Help shape it
 
