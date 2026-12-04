@@ -35,7 +35,7 @@
     "@modelcontextprotocol/sdk": "^1.32.1",
     "commander": "^15.1.0",
     "oxlint": "~1.63.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@pentaho/uikit-react-core": "^7.0.0",
