@@ -6,7 +6,7 @@ How to go from a request to a [Pentaho plugin](/app-shell/pentaho-plugins) insta
 
 > [!NOTE]
 >
-> This is in preview. Plugins built this way run on a local Pentaho 11.1 server: one on sample data, and one reading the server's live Scheduler with the signed-in user's session. Installing on 11.1 needs an extra step outside the CLI: see [Install it on a server](#install-it-on-a-server).
+> This is in preview. Plugins built this way run on a local Pentaho 11.1 server: one on sample data, and one reading the server's live Scheduler with the signed-in user's session. Installing on 11.1 needs an extra step outside the CLI: see the plugin guide's [known limits](/app-shell/pentaho-plugins#known-limits).
 
 ## Where you start
 
@@ -101,38 +101,13 @@ For Claude Code, Codex and GitHub Copilot (CLI and cloud agent), `init` also add
 
 Checks don't see everything. Review the screenshots, the states above all.
 
-## Package
+## Package and install
 
-```sh
-npm run package
-```
-
-`npm run package` (`uikit-cli package`) builds the plugin, checks there is a bundle for every view in `plugin.json`, and writes `job-health.zip`. Pass `--built` to package an existing build.
-
-## Install it on a server
-
-<Steps>
-
-### Copy it in
-
-Unzip `job-health.zip` into the server's `pentaho-solutions/system` folder. It holds one `job-health/` folder.
-
-### Restart the server
-
-The plugin's menu entry then appears in the server's App Shell; on Pentaho 11.1, only after the step below.
-
-</Steps>
-
-> [!WARNING]
->
-> **On Pentaho 11.1, the zip from `uikit-cli package` doesn't load as it is.** The plugin imports the shared modules by their **UI Kit** 7 names (`@pentaho/*`), and 11.1's App Shell maps only the older `@hitachivantara/*` names. To run on 11.1, the plugin was adapted by a proof-of-concept script outside the CLI, which renames those imports, provides `react/jsx-runtime`, and adds the `settings.xml` and `pluginmeta.json` the platform's own plugins ship. That step isn't part of `uikit-cli` yet.
+Ask for the `pentaho-plugin-package` skill, or run `npm run package` yourself, then install the zip as the [plugin guide](/app-shell/pentaho-plugins#package-it) describes, including the 11.1 step.
 
 ## Known limits
 
-- **11.1 needs the adaptation step** above; `uikit-cli package` alone doesn't load there.
-- **Real data is the plugin's job.** One plugin reads the server's Scheduler live on 11.1 (read-only, the user's session); writes, and broad error and permission handling, haven't been tried on a server.
-- **Same versions as the server.** The server's App Shell loads the plugin's bundles, so it needs the App Shell and **UI Kit** versions the plugin was built with.
 - **Figma is a separate path.** The agent reads approved frames through Figma's MCP server; a frame isn't turned into code automatically.
 - **A person reviews.** Screenshots and the agent's note are the review; no check replaces it.
 
-See also the plugin's own [known limits](/app-shell/pentaho-plugins#known-limits).
+The plugin's own limits, 11.1 among them: [Pentaho plugins](/app-shell/pentaho-plugins#known-limits).
