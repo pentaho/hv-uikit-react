@@ -10,6 +10,8 @@ applyTo: "**/*.test.tsx"
 - Focus tests on public/exported API & user behavior. DON'T test implementation details.
 - DON'T mock internal components from the same package.
 - DON'T test className or other styles. Visual tests are covered by Storybook + Chromatic.
+- Query in this order: `*ByRole` with its accessible name; then `*ByLabelText`, `*ByText` or `*ByPlaceholderText`;
+  `*ByTestId` only when nothing else can find the element.
 
 ```tsx
 import { render, screen } from "@testing-library/react";
