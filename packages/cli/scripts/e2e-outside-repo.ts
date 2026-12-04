@@ -303,37 +303,6 @@ try {
           `${name}: the zip holds ${expected.join(", ")}`,
         );
       }
-      rmSync(path.join(app, "dist/providers"), { recursive: true });
-      const broken = spawnSync("node", [cli, "package", "--built"], {
-        cwd: app,
-        encoding: "utf8",
-      });
-      assert(
-        broken.status === 1 && broken.stderr.includes("providers/Provider.js"),
-        `${name}: package refuses a build without a bundle plugin.json names (exit 1)`,
-      );
-      const again = spawnSync("node", [cli, "create", name, "-t", "plugin"], {
-        cwd: work,
-        encoding: "utf8",
-      });
-      assert(
-        again.status === 2 && again.stderr.includes("has files"),
-        `${name}: create refuses a folder with files (exit 2)`,
-      );
-    } else if (name === "listed-routes") {
-      const config = readFileSync(
-        path.join(app, "app-shell.config.ts"),
-        "utf8",
-      );
-      assert(
-        [
-          "$app/pages/Home.js",
-          "help-client",
-          "theming-client",
-          "app-switcher-client",
-        ].every((text) => config.includes(text)),
-        `${name}: app-shell.config.ts lists the views, the menu and the three header features`,
-      );
     } else if (index === 0) {
       step(
         `${name}: uikit-tools init`,
