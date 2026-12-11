@@ -6,7 +6,7 @@ How to go from a request to a [Pentaho plugin](/app-shell/pentaho-plugins) insta
 
 > [!NOTE]
 >
-> This is in preview. Plugins built this way run on a local Pentaho 11.1 server: one on sample data, and one reading the server's live Scheduler with the signed-in user's session. Installing on 11.1 needs an extra step outside the CLI: see the plugin guide's [known limits](/app-shell/pentaho-plugins#known-limits).
+> This is in preview. Plugins built this way run on a local Pentaho 11.1 server: one on sample data, and one reading the server's live Scheduler with the signed-in user's session.
 
 ## Where you start
 
@@ -16,7 +16,7 @@ How to go from a request to a [Pentaho plugin](/app-shell/pentaho-plugins) insta
 | A request, and want to design first | `pentaho-figma-screens` draws the screens in Figma; `pentaho-figma-review` checks them; a designer approves them; then as below. |
 | Approved Figma frames               | `pentaho-plugin` builds the plugin with the frames as the spec: where they differ from the skill's defaults, the frames win.     |
 
-Each path ends in the same place: screenshots of every view and state, and a note of what the agent assumed, for a person to review. In the run above, the plugin was built from the request; Figma frames drawn by an agent from the library's components were made alongside it, for review, not as its source.
+Each path ends in the same place: screenshots of every view and state, and a note of what the agent assumed, for a person to review.
 
 ## Set up
 
@@ -33,7 +33,7 @@ cd job-health
 npx --no-install uikit-tools init --agents claude
 ```
 
-In a plugin (a folder with `plugin.json`), `init` copies the plugin skills, `pentaho-plugin` and `pentaho-plugin-package`, where each agent reads skills: `.claude/skills` for Claude Code, `.agents/skills` for Codex and Gemini, and either for Copilot and Cursor. Add `--figma` for the Figma skills, `pentaho-figma-screens` and `pentaho-figma-review` (`create` has no `--figma`: run `init --figma` after it). The Figma skills also need Figma's MCP server in your agent, with access to the file. [Working with AI](/docs/working-with-ai) covers the rest of `init`.
+In a plugin, `init` copies the plugin skills; add `--figma` for the Figma skills (`create` has no `--figma`: run `init --figma` after it). The Figma skills need Figma's MCP server in your agent, with access to the file. [Working with AI](/docs/working-with-ai) covers the rest of `init`.
 
 Start a new agent session in the plugin's folder.
 

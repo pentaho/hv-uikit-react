@@ -62,11 +62,11 @@ The token notes are checked the same way: every token has a note, and every note
 
 ## See it as an agent does
 
-After building the core package and the tools, look the component up:
+After building the styles, the core package and the tools, look the component up:
 
 ```sh
-npm run build -w packages/core -w packages/tools
-npx --no-install uikit-tools info HvTag
+npm run build -w packages/styles -w packages/core -w packages/tools
+node packages/tools/dist/cli.js info HvTag
 ```
 
 The output is what agents read: your note, then the props.

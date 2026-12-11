@@ -6,7 +6,7 @@ A Pentaho plugin's UI is an **App Shell** app that runs inside a Pentaho server'
 
 > [!NOTE]
 >
-> Pentaho plugins are in preview. A plugin built this way has run on a Pentaho 11.1 server, on sample data, after an adaptation step outside the CLI: see [Known limits](#known-limits). To have a coding agent build one from a request, see [From request to plugin](/app-shell/from-request-to-plugin).
+> Pentaho plugins are in preview. To have a coding agent build one from a request, see [From request to plugin](/app-shell/from-request-to-plugin).
 
 <Steps>
 
@@ -94,7 +94,7 @@ Set up your agent as for any **UI Kit** app (see [Working with AI](/docs/working
 npx --no-install uikit-tools init
 ```
 
-The plugin's `AGENTS.md` lists its commands and structure. In a plugin, `init` also copies two skills: `pentaho-plugin`, which builds pages from a request or an approved Figma design on sample data and checks them, and `pentaho-plugin-package`, which packages the plugin and reports what the zip holds. `init --figma` adds the skills for Figma screens and design reviews. [From request to plugin](/app-shell/from-request-to-plugin) walks through each skill, the prompt to give it and what it hands back.
+The plugin's `AGENTS.md` lists its commands and structure. In a plugin, `init` also copies the plugin skills, and `init --figma` the Figma ones. [From request to plugin](/app-shell/from-request-to-plugin) walks through each skill, the prompt to give it and what it hands back.
 
 ## Known limits
 

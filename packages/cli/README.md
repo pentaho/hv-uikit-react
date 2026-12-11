@@ -2,8 +2,9 @@
 
 Creates UI Kit apps and Pentaho plugins, and packages plugins for a Pentaho server.
 
-This version isn't published yet (it's `private` until released with `@pentaho/uikit-tools`): in this repository, run
-it as `node packages/cli/dist/index.js` after `npm run build -w packages/cli`.
+> [!IMPORTANT]
+> This version isn't published yet (it's `private` until released with `@pentaho/uikit-tools`). Until released, every
+> `npx @pentaho/uikit-cli@latest` below means `node packages/cli/dist/index.js` (after `npm run build -w packages/cli`).
 
 ```sh
 npx @pentaho/uikit-cli@latest --help
@@ -44,7 +45,7 @@ npm run package   # uikit-cli package: build, check the bundles against plugin.j
 npm run shots     # uikit-cli shots: screenshot the running views listed in review/shots.json into review/
 ```
 
-`package` writes `<id>.zip`, to unzip into a Pentaho server's `pentaho-solutions/system`. On Pentaho 11.1 the zip doesn't load as it is yet (see the guide's known limits). The [Pentaho plugins guide](https://pentaho.github.io/uikit-docs/master/app-shell/pentaho-plugins) covers the project, the zip, samples, coding agents and the known limits.
+`package` writes `<id>.zip`, to unzip into a Pentaho server's `pentaho-solutions/system`. The [Pentaho plugins guide](https://pentaho.github.io/uikit-docs/master/app-shell/pentaho-plugins) covers the project, the zip, samples, coding agents and the known limits.
 
 `shots` uses the project's Playwright and Chromium (`npx playwright install chromium` once); `npx uikit-cli shots --help` describes `review/shots.json`.
 

@@ -24,7 +24,7 @@ npm run test -w packages/core -- --run
 npm run test:types # the published types, from the built packages
 ```
 
-The agent tooling (`packages/tools`, `packages/cli`, `packages/figma` and `templates`) is described in [docs/agent-tooling.md](/docs/agent-tooling.md).
+The agent tooling (`packages/tools`, `packages/cli`, `packages/figma`, `packages/agent` and `templates`) is described in [docs/agent-tooling.md](/docs/agent-tooling.md).
 
 ## Submitting an Issue
 

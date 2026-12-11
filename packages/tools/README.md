@@ -58,9 +58,11 @@ the AGENTS.md block that points at them.
 ## Development
 
 ```bash
-npm run build -w packages/styles -w packages/core   # also writes the tokens (styles/dist/dtcg) and the component metadata (core/dist/component-metadata.json)
-npm run build -w packages/tools
-npm test -w packages/tools
+npm run build -w packages/styles -w packages/core -w packages/tools   # styles and core write the tokens (styles/dist/dtcg) and the component metadata (core/dist/component-metadata.json) that tools reads
+npm test -w packages/tools -- --run
+
+# Look a component, token or design rule up as an agent does (needs the build above):
+node packages/tools/dist/cli.js info HvDialog   # also components, tokens, rules
 
 # In an app outside the repo (needs the builds above):
 npm run test:e2e -w packages/tools

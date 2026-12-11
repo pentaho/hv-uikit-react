@@ -3,7 +3,8 @@
 The Pentaho UI Figma library from code (private, not published). The code is the source of truth for the library's
 variables, text styles, documentation pages and Code Connect templates. This package generates them, and builds the
 scripts a coding agent runs in a Figma file through Figma's MCP server to write them there. The two-way sync (keeping a
-designer's edits, conflicts, comparing a file with the code) comes in a later pull request.
+designer's edits, conflicts, comparing a file with the code) is on hold: see
+[Not done yet](../../docs/agent-tooling.md#not-done-yet).
 
 | What                      | From                                                                                                                                                                          | To                                            |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -65,9 +66,9 @@ nothing maps, a stale override, or two components writing one file. Icons map to
 
 ## Known limits
 
-- Writing is one way: the code wins. Keeping a designer's edits and reporting conflicts is the later two-way sync.
+- Writing is one way: the code wins. Keeping a designer's edits and reporting conflicts is the two-way sync, on hold.
 - Shadows (effect styles), text styles bound to variables, and component descriptions aren't written yet.
 - In a file that uses the library, imported components keep the library's own variables, so a page's Dark panel shows
   them in their published mode; in the library itself they follow the panel's mode. The components area is drawn only
   in the library itself (imported sets aren't moved).
-- `properties.json` is captured from the library; the script that refreshes it comes back with the sync.
+- `properties.json` is captured from the library; the script that refreshes it is on hold with the sync.

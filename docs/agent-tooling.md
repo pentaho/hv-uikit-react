@@ -6,9 +6,7 @@ parts compose from a plain request to a packaged Pentaho plugin.
 **Status: on hold (December 2026).** All of it lives on this branch, `feat/uikit-agent-tooling`, not merged into
 `master`; it builds and its tests pass. [Resuming](#resuming) says how to pick it up. `@pentaho/uikit-tools`, this
 version of `@pentaho/uikit-cli` and `@pentaho/uikit-react-agent` are `private` until released
-([Not done yet](#not-done-yet)). A plugin an agent built from a plain request has run on a local Pentaho 11.1 server,
-after an adaptation step outside the CLI. Agents write to Figma through Figma's MCP, proven on a branch of the Pentaho
-UI library; keeping the library in sync from CI is on hold.
+([Not done yet](#not-done-yet)).
 
 ## The principle
 
@@ -86,18 +84,10 @@ Each package's README holds the details; this is what each part does and where t
 4. **Agent setup** (`uikit-tools init`): `AGENTS.md`, the rules, a stop hook that lints before the agent finishes, the
    plugin skills, and with `--mcp` or `--figma` the MCP config or the Figma skills. Re-run it after an upgrade to
    refresh the skills. [packages/tools](../packages/tools/README.md#set-up-an-app)
-5. **Skills**, loaded on demand:
-
-   | Skill                    | Entry point                    | Output                                                                       |
-   | ------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
-   | `pentaho-plugin`         | A request, or approved screens | A plugin from the template: views, sample data, a test per view, screenshots |
-   | `pentaho-plugin-package` | A built plugin                 | A checked, zipped plugin and a plain note for the PM                         |
-   | `pentaho-figma-screens`  | A request                      | Figma frames built from the Pentaho UI library, every value bound            |
-   | `pentaho-figma-review`   | Figma frames                   | A review against the system: components, tokens, content, states, a11y       |
-
-   An approved design wins over the skill's defaults (a toolbar above what it acts on, `HvDialog` for a row's details
-   and edits, `ViewLayout` margins).
-
+5. **Skills**, loaded on demand: `pentaho-plugin`, `pentaho-plugin-package`, `pentaho-figma-screens` and
+   `pentaho-figma-review`; [From request to plugin](../apps/docs/src/content/app-shell/from-request-to-plugin.mdx#the-skills)
+   says what each takes and hands back. An approved design wins over the skill's defaults (a toolbar above what it acts
+   on, `HvDialog` for a row's details and edits, `ViewLayout` margins).
 6. **Scaffolding and packaging** (`uikit-cli create -t app|vite|plugin`, `package`, `shots`): never prompts when given
    a name, so agents and CI can run it. [packages/cli](../packages/cli/README.md)
 7. **Figma from code** (`packages/figma`): `generate` writes the sync file and Code Connect templates (CI fails when
@@ -107,7 +97,7 @@ Each package's README holds the details; this is what each part does and where t
    checks, graded blind on screenshots. [packages/cli/evals](../packages/cli/evals/README.md)
 9. **Agents in the app** (`packages/agent`, prototype): components register what an agent may see and do; a bridge
    answers snapshot, query and act, waits for a person on confirm-gated actions, and offers the three as WebMCP
-   tools. The Explorer proof of concept uses it. [packages/agent](../packages/agent/README.md)
+   tools. The Explorer proof of concept uses it (`pentaho/uikit-poc-projects`, `pentaho-plugins/explorer`). [packages/agent](../packages/agent/README.md)
 
 ## How they compose
 
@@ -127,7 +117,9 @@ npm run build -w packages/tools -w packages/cli   # private, so lerna's build an
 Then the private packages' own tests, as each README says (`packages/tools`, `packages/cli`, `packages/figma`,
 `packages/agent`), and `npm run test:e2e` in tools and the CLI; CI's `tests.yml` runs them all. The user-facing guides are in `apps/docs`: Working with
 AI, Pentaho plugins, and From request to plugin. The proof-of-concept plugins that use all of it are in
-`pentaho/uikit-poc-projects`, `pentaho-plugins/`, installing these packages from a local registry.
+`pentaho/uikit-poc-projects` on `main`, `pentaho-plugins/`, installing these packages from a local registry;
+`pentaho-plugins/explorer/docs/dependencies.md` records the tooling commit the packages were built from (update it after a
+rebuild).
 
 ## Not done yet
 
