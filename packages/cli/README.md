@@ -62,4 +62,4 @@ npm run test:e2e -w packages/cli    # the packed CLI outside the repo
 
 ## License
 
-This project is licensed under the terms of the [Apache 2.0 license](/LICENSE.md).
+This project is licensed under the terms of the [Apache 2.0 license](/LICENSE).

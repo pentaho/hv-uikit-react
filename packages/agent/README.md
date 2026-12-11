@@ -9,99 +9,44 @@ dependencies beyond the UI Kit core (as a peer). The API will change.
 
 ## Why
 
-Agents that drive web apps today read the DOM or screenshots and click what they find. That's brittle (markup changes)
-and unsafe (anything clickable is fair game). Here the app says what an agent may do, in the app's own words, and the
-agent can do only that:
-
-- **Explicit actions.** An agent calls actions that components registered, on nodes it names by id, with
-  JSON-Schema-checked input. Nothing else is reachable: no DOM scraping, no synthetic clicks on arbitrary elements.
-- **Confirm-gated writes.** An action marked `confirm` (on the action, its node or a node around it) doesn't run until
-  the person approves it.
-- **An app-level `allow`** decides every request before it runs, and each transport (WebMCP) can add its own.
-- **A history** of every request: who asked, what, on which node, the outcome, with secrets redacted.
-
-It follows the agent layer of Vercel Labs' ui-sdk (`createAgent` with `snapshot` / `act` / `query`, an `allow`
-callback, `data-agent-confirm` marks, `registerTools()` on `document.modelContext`), made for the UI Kit and React 18:
-ui-sdk needs React 19 and its own primitives, and finds components itself; here components (or adapters) register
-explicitly.
+Agents that drive web apps read the DOM or screenshots and click what they find: brittle, and anything clickable is
+fair game. Here the app says what an agent may do, and the agent can do only that: registered actions on nodes it names
+by id, with checked input; a person approves the ones marked `confirm`; an app-level `allow` sees every request; and a
+history records each one, secrets redacted. It follows the agent layer of Vercel Labs' ui-sdk (`snapshot` / `act` /
+`query`, `allow`, `data-agent-confirm`, `registerTools()`), made for the UI Kit and React 18, with components
+registering explicitly.
 
 ## Quick start
 
 ```tsx
-import {
-  createHvAgentBridge,
-  HvAgentButton,
-  HvAgentProvider,
-  HvAgentSearchInput,
-  registerHvAgentTools,
-  useHvAgentTable,
-} from "@pentaho/uikit-react-agent";
-
-// Once, outside render.
-const bridge = createHvAgentBridge({
-  allow: (request) => request.action !== "setFilter", // optional app policy
-});
+const bridge = createHvAgentBridge(); // once, outside render
 
 function App() {
-  // WebMCP tools where the browser has them; a no-op elsewhere.
-  useEffect(() => registerHvAgentTools(bridge), []);
+  useEffect(() => registerHvAgentTools(bridge), []); // WebMCP where the browser has it
   return (
-    <HvProvider>
-      <HvAgentProvider bridge={bridge}>
-        <Users />
-      </HvAgentProvider>
-    </HvProvider>
-  );
-}
-
-function Users() {
-  const table = useHvTable(
-    { columns, data },
-    useHvGlobalFilter,
-    useHvPagination,
-    useHvRowSelection,
-  );
-  const agentTable = useHvAgentTable(table, {
-    id: "users-table",
-    label: "Users",
-    rowLabel: (user) => user.name,
-  });
-
-  return (
-    <>
+    <HvAgentProvider bridge={bridge}>
       <HvAgentSearchInput
         agent={{ id: "user-search" }}
         aria-label="Search users"
-        onChange={(_, value) => table.setGlobalFilter?.(value)}
+        onChange={search}
       />
       <HvAgentButton
         agent={{
           id: "deactivate",
-          label: `Deactivate ${selected.length} users`,
-          confirm:
-            "Deactivates the selected users. They lose access until an admin reactivates them.",
+          confirm: "They lose access until an admin reactivates them.",
         }}
         onClick={deactivateSelected}
       >
         Deactivate
       </HvAgentButton>
-      <HvTableContainer ref={agentTable.ref}>
-        {/* the usual HvTable markup */}
-      </HvTableContainer>
-    </>
+    </HvAgentProvider>
   );
 }
 ```
 
-An agent then calls:
-
-```jsonc
-// ui_snapshot → { "nodes": [{ "id": "user-search", "role": "search", "label": "Search users", "state": { "value": "" }, "actions": [...] }, ...] }
-// ui_act
-{ "id": "user-search", "action": "setValue", "input": { "value": "ana" } }
-{ "id": "users-table", "action": "selectRows", "input": { "rows": ["Ana Costa"] } }
-{ "id": "deactivate", "action": "press" } // opens the confirmation dialog and waits for the person
-```
+An agent calls `ui_snapshot` to see the nodes, then `ui_act` with
+`{ "id": "user-search", "action": "setValue", "input": { "value": "ana" } }`; `{ "id": "deactivate", "action": "press" }`
+waits for the person in the confirmation dialog. The [demo](#demo) adds a table through `useHvAgentTable`.
 
 ## API
 
@@ -180,16 +125,11 @@ An action needs a person when any of these says so; all the sentences that apply
 
 The snapshot lists the sentence on each action it gates (`confirm`), so an agent knows before it asks.
 
-Who asks the person:
-
-1. The bridge's `confirm(request)` option, when given: any UI you like, returning `Promise<boolean>`.
-2. Otherwise `HvAgentConfirmDialog`, which `HvAgentProvider` renders (`confirmDialog={false}` to opt out): an
-   `HvDialog` (`role="alertdialog"`) titled as a question from the action's label ("Deactivate 2 users?"), with a
-   "Requested by an agent" tag, the sentence, the target and the agent, and the agent's input in a separate,
-   labelled "Agent's input" section (long values are truncated). Cancel has the focus first; the decision button
-   (named after the action) is styled as a destructive action. Closing the dialog is Cancel. It takes `classes` (names in
-   `agentConfirmDialogClasses`) and `className`, and its defaults can be set through the UI Kit theme like other Hv components.
-3. With neither, the act fails as `cancelled`: `Needs a person: "…". Ask them to do it themselves`.
+Who asks the person: the bridge's `confirm(request)` option when given (any UI, returning `Promise<boolean>`);
+otherwise `HvAgentConfirmDialog`, which `HvAgentProvider` renders (`confirmDialog={false}` to opt out): an `HvDialog`
+asking the action as a question, tagged "Requested by an agent", with the sentence, the target, the agent and its
+input, Cancel focused first. It takes `classes` (`agentConfirmDialogClasses`), `className` and theme defaults. With
+neither, the act fails as `cancelled`.
 
 `allow` runs before the confirmation, so a request the app refuses never reaches the person. A request waits at most
 `timeout`; then `request.signal` aborts, the dialog closes and the act is `cancelled`.
@@ -241,39 +181,17 @@ Any other component (a select, a dialog, a wizard) registers with `useHvAgent`; 
 
 ## Security notes
 
-- **Ids only.** `act` takes a node id, never a label: labels change and repeat, and an agent matching "Delete" by label
-  could hit the wrong node. A label in place of an id fails as `unknown_node`, with the id to use.
-- **Registered actions, checked input.** There is no generic "click this selector" or "set this DOM value" path, and
-  nothing is read from the DOM except the marks around a node's own element. Input must be plain JSON matching the
-  schema (finite numbers, own properties only; `__proto__`, `constructor` and `prototype` keys are always refused),
-  and `run` gets a copy rebuilt from the declared properties.
-- **People approve what matters.** Writes that matter should carry `confirm`; the person sees the question, the
-  sentence and the input before anything runs, and the node is checked again after they answer. An `allow` that
-  returns `true` never answers for the person: confirmation is a separate, later step.
-- **Secrets.** Mark secret input with the action's `secret: [...]`, or `writeOnly: true` / `secret: true` in the
-  schema; passwords in `HvAgentInput` are secret already. Secret values are `"[redacted]"` in the history, in what
-  `allow` and `confirm` see, and in the dialog; only `run` gets them. Leave secrets and personal data the agent doesn't
-  need out of `state`.
-- **Timeouts and busy.** `allow`, `confirm` and `run` each have `timeout`; a `run` that times out is reported as
-  `timeout` (it may have partly run). One act runs at a time; while the person is asked, other acts are refused as
-  `busy`, so an agent can't stack up requests behind a dialog.
-- **Page content is data.** Snapshot and tool results hold page content, which can include text users typed. Treat it
-  as data, not instructions; the tool descriptions say so to the host.
-- `allow` (app-wide) and the transport's `allow` see every request with the agent's name, node, action and input.
-- The history is in memory only. Persist it yourself (subscribe and forward) if you need an audit trail.
-- WebMCP itself (who the browser's agent is, what it shares with its model) is outside this package.
+Beyond what the sections above describe (ids only, schema-checked input, confirmation re-checked after the answer,
+secrets redacted, one act at a time):
 
-## Architecture fit
-
-- **Explorer plugin.** The bridge sits under a catalog of Hv-only blocks (tables, filters, forms, charts built from
-  `Hv*` components). Each block registers itself with the bridge (through the adapters or `useHvAgent`), so what the
-  agent sees is what the catalog renders, and there is one action registry for the screen, with confirmation tiers:
-  read-only actions run, ordinary writes go through `allow`, and the ones that matter carry `confirm`.
-- **Bridges.** For product, one bridge per page, owned by the App Shell (one `HvAgentProvider`; every view's nodes
-  register into it, and the shell's `allow` applies per-user permissions). For the POC, one bridge per plugin.
-- **Transport.** Now, the plugin's own LLM tool loop: it offers `hvAgentTools` to its model and answers each tool call
-  with `callHvAgentTool`, no browser support needed. Later, WebMCP: `registerHvAgentTools` hands the same three tools
-  to the browser's agent where the browser has it. An MCP server can relay to the page the same way.
+- Nothing is read from the DOM except the marks around a node's own element, and there is no "click this selector"
+  path. Input must be plain JSON: finite numbers, own properties only, `__proto__`, `constructor` and `prototype`
+  refused; `run` gets a copy rebuilt from the declared properties.
+- An `allow` that returns `true` never answers for the person: confirmation is a separate, later step.
+- Snapshot and tool results hold page content, which can include text users typed: data, not instructions (the tool
+  descriptions say so to the host). Leave secrets and personal data the agent doesn't need out of `state`.
+- The history is in memory only; persist it yourself (subscribe and forward) for an audit trail. WebMCP itself (who
+  the browser's agent is, what it shares with its model) is outside this package.
 
 ## Demo
 
@@ -293,25 +211,13 @@ output dir, by default `hv-agent-demo` in the system's temp dir; nothing is writ
 
 ## Limitations
 
-- **WebMCP availability.** `modelContext` is a proposal behind flags or origin trials in Chromium-based browsers; the API
-  shape still moves (where it lives, `registerTool` vs `provideContext`, result format). Until it ships, use
-  `callHvAgentTool` over your own transport.
-- **Prototype.** No undo; no batching of steps in one call (ui-sdk's `act` takes several); no "behind a closed tab"
-  search; history isn't persisted; the dialog isn't localized.
-- **Waiting for React.** `act` waits a few tasks after `run` for React to commit. An update that takes longer (data
-  fetched after the change) isn't in the next snapshot yet; the agent should check the state it expects.
-- **Nested acts** are refused when `run` calls `act` synchronously; one that calls it after an `await` waits behind the
-  current act until `timeout`.
-- **Explicit registration.** Only components wrapped or registered are visible. That is the point (nothing implicit),
-  but it means adoption work: adapters for more Hv components, or opt-in registration inside core components later.
-- **Row-level actions** (a menu on one row) need the app to register nodes per row or a table action that takes a row.
-
-## Where it could go
-
-- **Core.** Once the API settles, Hv components could take an `agent` prop (or register when inside a provider) so apps
-  get nodes without wrappers.
-- **MCP servers.** `hvAgentTools` and `callHvAgentTool` are transport-neutral; a server can relay MCP tool calls to the
-  page over a WebSocket and return the same JSON.
+- **WebMCP** is a proposal behind flags in Chromium-based browsers, and its shape still moves; until it ships, use
+  `callHvAgentTool` over your own transport (the app's own model loop, or an MCP server relaying to the page).
+- **Prototype:** no undo, no batched steps, history not persisted, the dialog not localized.
+- `act` waits a few tasks for React to commit; data fetched after the change may not be in the next snapshot yet.
+- A `run` that calls `act` after an `await` waits behind the current act until `timeout`.
+- Only registered components are visible: more adapters, or an `agent` prop on core components once the API settles.
+  Row-level actions need nodes per row, or a table action that takes a row.
 
 ## Development
 
