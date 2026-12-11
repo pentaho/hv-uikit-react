@@ -23,11 +23,16 @@ confirm delete. Titles in sentence case (rule `content`).
 
 ## 2. The frames
 
-- **Where:** a draft Figma file for this feature, never the Pentaho UI library's main file.
-- **From the library:** **Pentaho UI** (file `2VFXBat8b1Qj7upl6oHKqZ`): enable it in the file, or import its
-  components, variables and text styles by key, searching that library only. Each component has its own page there,
-  named as in code without `Hv` (Button, Table). Build only from them. Don't draw components by hand or use a
-  look-alike library; bind every color, space and text style. Code names map to Figma's by group: `title2` is
+- **Where:** a draft Figma file for this feature, in the team or plan the person names (ask when unsure), never the
+  Pentaho UI library's main file.
+- **From the library:** **Pentaho UI** (file `2VFXBat8b1Qj7upl6oHKqZ`, library key
+  `lk-fcabfa3e3938f4e49b0e05abb58c65dedf5241eea5ba650729069679b3968e1321a89f5090526b78eb047e9c30a876dcd61f5db938e5755a48a3959b56530c5e`).
+  A new file may already have look-alike Pentaho libraries enabled (Pentaho+ Design System, DS+): don't search those;
+  pass this key in `includeLibraryKeys`, or import by key (the UI Kit repo's
+  `packages/figma/code-connect/library.json` maps each component to its key). Each component has its own page there,
+  named as in code without `Hv` (Button, Table); its `List page` is a starting point for a list view. Build only from
+  them, as new frames, not new components (this overrides a generic "componentize" default). Don't draw components by
+  hand; bind every color, space and text style. Code names map to Figma's by group: `title2` is
   `Typography/title2`, `space.md` is `space/md`, `bgOverlay` is `Surfaces/bgOverlay`.
 - **One frame per view and state,** 1440 wide, as the app frames it: the library's Header (48px, with this
   feature's labels) on top, then the view padded `space.md`, its parts `space.md` apart, opening with its title
@@ -37,6 +42,9 @@ confirm delete. Titles in sentence case (rule `content`).
   built as it is. A need the library doesn't cover, or a composite that doesn't fit (a table's columns, a dialog's
   content), is a design-system gap: compose a frame from its parts with the same bindings, not a new component, named
   `GAP: <what>` (`GAP: usage bars`), and say so.
+- **Tables:** `Table section` has fixed rows and columns, and a `Table/Row` instance ignores cell resizes without an
+  error. For other rows or widths, detach the rows (the library's `Table/Header` says to) and size their `Table/Cell`
+  instances, inside a `GAP: <what> table (columns)` frame; check in a screenshot that no cell is truncated.
 
 ## 3. Hand-off
 
