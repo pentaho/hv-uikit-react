@@ -92,6 +92,7 @@
     "vitest": "^4.1.9"
   },
   "overrides": {
+    "es-toolkit": "1.53.2",
     "speech-rule-engine": {
       "@xmldom/xmldom": "^0.9.12"
     },
