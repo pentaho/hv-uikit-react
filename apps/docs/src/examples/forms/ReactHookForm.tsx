@@ -31,11 +31,11 @@ const passwordSchema = z
 const formSchema = z
   .object({
     name: z
-      .string({ required_error: "Name is required" })
+      .string({ error: "Name is required" })
       .min(3, "Name is too short")
       .refine((n) => !/\d/.test(n), "Name must not contain numbers"),
     email: z
-      .string({ required_error: "Email is required" })
+      .string({ error: "Email is required" })
       .email("Invalid email")
       .refine(
         (email) => email.endsWith("@example.com"),
@@ -44,12 +44,10 @@ const formSchema = z
     address: z.string().optional(),
     country: z
       .enum(["Portugal", "Spain", "France", "Germany", "United States"], {
-        errorMap: (issue) => ({
-          message:
-            issue.code === "invalid_enum_value"
-              ? `Invalid country. Must be: ${issue.options}`
-              : "Invalid country.",
-        }),
+        error: (issue) =>
+          issue.code === "invalid_value"
+            ? `Invalid country. Must be: ${issue.values.join(", ")}`
+            : "Invalid country.",
       })
       .optional(),
     tel: z.string().optional(),
