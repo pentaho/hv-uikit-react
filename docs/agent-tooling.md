@@ -3,8 +3,9 @@
 How coding agents and designers build Pentaho UI from the UI Kit itself: what exists, how each part works, and how the
 parts compose from a plain request to a packaged Pentaho plugin.
 
-**Status.** Everything here works in this repository and is covered by tests and end-to-end checks.
-`@pentaho/uikit-tools` and this version of `@pentaho/uikit-cli` are held as `private` until they're released together
+**Status: on hold (December 2026).** All of it lives on this branch, `feat/uikit-agent-tooling`, not merged into
+`master`; it builds and its tests pass. [Resuming](#resuming) says how to pick it up. `@pentaho/uikit-tools`, this
+version of `@pentaho/uikit-cli` and `@pentaho/uikit-react-agent` are `private` until released
 ([Not done yet](#not-done-yet)). A plugin an agent built from a plain request has run on a local Pentaho 11.1 server,
 after an adaptation step outside the CLI. Agents write to Figma through Figma's MCP, proven on a branch of the Pentaho
 UI library; keeping the library in sync from CI is on hold.
@@ -54,18 +55,19 @@ flowchart LR
 
 ## What exists
 
-| Path                                         | Package                     | Published      | What it is                                                                                    |
-| -------------------------------------------- | --------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
-| `packages/core/src/**/<Component>.md`        | `@pentaho/uikit-react-core` | next release   | Design notes: when to use, what the consumer provides, spec, don'ts                           |
-| `packages/core/scripts/extract-contracts.js` | (build step)                | output ships   | Merges contract tags, notes and TS props into `dist/component-metadata.json`                  |
-| `packages/core/src/utils/componentColors.ts` | (internal)                  | no             | Component colors that aren't theme tokens (Avatar, input fill), read by styles and Figma sync |
-| `packages/styles` tokens                     | `@pentaho/uikit-styles`     | next release   | DTCG tokens (`tokens/*.tokens.json`) with notes on what each token is for                     |
-| `packages/tools`                             | `@pentaho/uikit-tools`      | held (private) | Lookups, MCP server, lint plugin, `init`, rules and agent skills                              |
-| `packages/cli`                               | `@pentaho/uikit-cli`        | 7.0.x, older   | `create`, `package` and `shots`; this TypeScript version is held (private)                    |
-| `templates/{app,vite,plugin}`                | (copied by the CLI)         | inside the CLI | Project templates, each with `AGENTS.md`                                                      |
-| `packages/config`                            | `@pentaho/uikit-config`     | yes            | Shared TypeScript and Prettier config the templates extend                                    |
-| `packages/figma`                             | `@pentaho/uikit-figma`      | private        | Figma sync file, Code Connect, agent scripts for variables, text styles and pages             |
-| `packages/cli/evals`                         | (repo only)                 | no             | A/B evals: an agent on a task with and without the tooling                                    |
+| Path                                         | Package                      | Published       | What it is                                                                                    |
+| -------------------------------------------- | ---------------------------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `packages/core/src/**/<Component>.md`        | `@pentaho/uikit-react-core`  | next release    | Design notes: when to use, what the consumer provides, spec, don'ts                           |
+| `packages/core/scripts/extract-contracts.js` | (build step)                 | output ships    | Merges contract tags, notes and TS props into `dist/component-metadata.json`                  |
+| `packages/core/src/utils/componentColors.ts` | (internal)                   | no              | Component colors that aren't theme tokens (Avatar, input fill), read by styles and Figma sync |
+| `packages/styles` tokens                     | `@pentaho/uikit-styles`      | next release    | DTCG tokens (`tokens/*.tokens.json`) with notes on what each token is for                     |
+| `packages/tools`                             | `@pentaho/uikit-tools`       | held (private)  | Lookups, MCP server, lint plugin, `init`, rules and agent skills                              |
+| `packages/cli`                               | `@pentaho/uikit-cli`         | 7.0.x, older    | `create`, `package` and `shots`; this TypeScript version is held (private)                    |
+| `templates/{app,vite,plugin}`                | (copied by the CLI)          | inside the CLI  | Project templates, each with `AGENTS.md`                                                      |
+| `packages/config`                            | `@pentaho/uikit-config`      | yes             | Shared TypeScript and Prettier config the templates extend                                    |
+| `packages/figma`                             | `@pentaho/uikit-figma`       | private         | Figma sync file, Code Connect, agent scripts for variables, text styles and pages             |
+| `packages/cli/evals`                         | (repo only)                  | no              | A/B evals: an agent on a task with and without the tooling                                    |
+| `packages/agent`                             | `@pentaho/uikit-react-agent` | private (0.0.0) | Prototype: an app's screens offered to an agent as nodes and actions, over WebMCP             |
 
 ## How each capability works
 
@@ -103,6 +105,9 @@ Each package's README holds the details; this is what each part does and where t
    CI never writes to Figma. [packages/figma](../packages/figma/README.md)
 8. **Evals** (`packages/cli/evals`): an agent on a task with and without the tooling, gated by the plugin's own
    checks, graded blind on screenshots. [packages/cli/evals](../packages/cli/evals/README.md)
+9. **Agents in the app** (`packages/agent`, prototype): components register what an agent may see and do; a bridge
+   answers snapshot, query and act, waits for a person on confirm-gated actions, and offers the three as WebMCP
+   tools. The Explorer proof of concept uses it. [packages/agent](../packages/agent/README.md)
 
 ## How they compose
 
@@ -111,14 +116,18 @@ change) leads to the same outputs; [From request to plugin](../apps/docs/src/con
 walks through each. Whatever the entry point, a person reviews the screenshots of every state and the agent's note of
 what it assumed.
 
-## Working on it
+## Resuming
 
 ```sh
-npm run build -w packages/styles -w packages/utils -w packages/shared -w packages/core -w packages/tools -w packages/cli
+git switch feat/uikit-agent-tooling && git merge origin/master   # it was level with master when put on hold
+npm install && npm run build && npm run check && npm test
+npm run build -w packages/tools -w packages/cli   # private, so lerna's build and test skip them
 ```
 
-Then each package's tests, as its README says. The user-facing guides are in `apps/docs`: Working with AI, Pentaho
-plugins, and From request to plugin.
+Then the private packages' own tests, as each README says (`packages/tools`, `packages/cli`, `packages/figma`,
+`packages/agent`), and `npm run test:e2e` in tools and the CLI; CI's `tests.yml` runs them all. The user-facing guides are in `apps/docs`: Working with
+AI, Pentaho plugins, and From request to plugin. The proof-of-concept plugins that use all of it are in
+`pentaho/uikit-poc-projects`, `pentaho-plugins/`, installing these packages from a local registry.
 
 ## Not done yet
 

@@ -56,6 +56,10 @@ jobs:
       - name: Run Test
         run: npm run test
 
+      - name: Test uikit-react-agent
+        # private (a prototype), and lerna runs only public packages
+        run: npm run test -w packages/agent -- --run
+
   node:
     # the packages that run on Node, on the latest of each LTS line: uikit-tools needs 22.12+, uikit-cli 22.22+, 24.15+
     # or 26+, and installing the repo 22.18+ (its icons scripts are .ts), so the floors themselves are not run here
