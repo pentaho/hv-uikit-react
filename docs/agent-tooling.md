@@ -121,6 +121,8 @@ AI, Pentaho plugins, and From request to plugin. The proof-of-concept plugins th
 `pentaho-plugins/explorer/docs/dependencies.md` records the tooling commit the packages were built from (update it after a
 rebuild).
 
+Earlier branches this work replaced are kept as `archive/*` tags (`git tag -l 'archive/*'`).
+
 ## Not done yet
 
 To release:
