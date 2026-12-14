@@ -39,8 +39,13 @@ jobs:
       - name: License Check
         run: npx license-compliance
 
+      - name: Test the security checks
+        run: node --test .github/scripts/security/*.test.mjs
+
       - name: Security Audit
-        run: npm audit --workspaces --omit dev --audit-level critical
+        # only what reaches apps: the libraries under packages/ with their dependencies and peers.
+        # Blocks at high and above, except advisories in .github/security/accepted-advisories.json
+        run: node .github/scripts/security/audit-published.mjs --level high
 
   test:
     name: Unit Tests

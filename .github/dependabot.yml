@@ -1,0 +1,16 @@
+# Dependabot security updates only (they always target the default branch). This file changes how those pull
+# requests are made; it doesn't turn on version updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    # 0 turns off version update pull requests; security updates have their own limit and still open
+    open-pull-requests-limit: 0
+    # the published packages are libraries: allow the fixed version alongside the old ones, so a fix never
+    # shuts out an app on an older version (a person still reviews each pull request)
+    versioning-strategy: widen
+    commit-message:
+      prefix: "fix(deps)"
+      prefix-development: "chore(deps-dev)"
