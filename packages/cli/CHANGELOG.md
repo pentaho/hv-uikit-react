@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.0.12](https://github.com/pentaho/hv-uikit-react/compare/@hitachivantara/uikit-cli@6.0.11...@hitachivantara/uikit-cli@6.0.12) (2026-12-15)
+
+### Bug Fixes
+
+* **deps:** upgrade app shell to i18next 27 while preserving empty translations [PPP-7685] ([#5325](https://github.com/pentaho/hv-uikit-react/issues/5325)) ([a443487](https://github.com/pentaho/hv-uikit-react/commit/a443487b94ca6e8e9aafceef02c8f0056a2a1627))
+
 ## [6.0.11](https://github.com/pentaho/hv-uikit-react/compare/@hitachivantara/uikit-cli@6.0.10...@hitachivantara/uikit-cli@6.0.11) (2026-08-24)
 
 ### Bug Fixes
