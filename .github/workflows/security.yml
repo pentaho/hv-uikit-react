@@ -1,0 +1,77 @@
+name: Security Scan
+
+# Audits what apps install from each supported major, every day, so a new advisory shows up without waiting for a
+# pull request. Schedules only run on the default branch, so this one scans the maintenance branch too.
+# Each branch is audited with its own script and its own accepted-advisories.json.
+on:
+  schedule:
+    - cron: "0 6 * * *" # daily at 06:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: Audit ${{ matrix.branch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [master, v6.x]
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TITLE: "Security audit fails on ${{ matrix.branch }}"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.branch }}
+
+      - name: Install Node.js
+        uses: ./.github/actions/install-dependencies
+        with:
+          # the audit only reads package-lock.json
+          install: "false"
+
+      - name: Security Audit
+        id: audit
+        run: |
+          set -o pipefail
+          node .github/scripts/security/audit-published.mjs --level high 2>&1 | tee audit.md
+
+      - name: Find the open issue
+        id: issue
+        if: always() && steps.audit.outcome != 'skipped'
+        run: |
+          NUMBER=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
+            --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      # one issue per branch, kept up to date while the audit fails, closed once it passes
+      - name: Open or update the issue
+        if: always() && steps.audit.outcome == 'failure'
+        env:
+          NUMBER: ${{ steps.issue.outputs.number }}
+        run: |
+          {
+            echo "The daily audit of what apps install from \`${{ matrix.branch }}\` fails."
+            echo "Latest run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "How to handle it: [SECURITY.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/master/SECURITY.md)"
+            echo
+            cat audit.md
+          } > body.md
+          if [ -n "$NUMBER" ]; then
+            gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file body.md
+          fi
+
+      - name: Close the issue
+        if: steps.audit.outcome == 'success' && steps.issue.outputs.number != ''
+        run: |
+          gh issue close "${{ steps.issue.outputs.number }}" --repo "$GITHUB_REPOSITORY" \
+            --comment "The audit passes again: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
