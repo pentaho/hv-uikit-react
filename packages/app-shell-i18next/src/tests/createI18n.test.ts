@@ -76,6 +76,29 @@ describe("createI18n", () => {
   // #region initialization
 
   describe("initialization", () => {
+    it("preserves empty translations by default and allows opting out", async () => {
+      const resources = { en: { translation: { empty: "" } } };
+      const defaultInstance = createI18n({
+        lng: "en",
+        ns: ["translation"],
+        resources,
+      });
+      const optOutInstance = createI18n({
+        lng: "en",
+        ns: ["translation"],
+        resources,
+        returnEmptyString: false,
+      });
+
+      await Promise.all([
+        initAndWait(defaultInstance),
+        initAndWait(optOutInstance),
+      ]);
+
+      expect(defaultInstance.t("empty")).toBe("");
+      expect(optOutInstance.t("empty")).toBe("empty");
+    });
+
     it("should return an initialized instance after init settles", async () => {
       const i18n = createInstance();
 

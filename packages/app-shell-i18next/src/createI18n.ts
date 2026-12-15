@@ -142,6 +142,7 @@ export const ensureInit = (
  * | Option                      | Default                                      |
  * |-----------------------------|----------------------------------------------|
  * | `load`                      | `"all"` — every locale variant               |
+ * | `returnEmptyString`         | `true` — preserve intentional empty strings  |
  * | `fallbackLng`               | `navigator.languages` (with `"en"` appended) |
  * | `defaultNS`                 | first entry in `ns`                          |
  * | `interpolation.escapeValue` | `false` — React already escapes output       |
@@ -263,6 +264,7 @@ const createI18n = <T extends object = object>(
 ): I18nInstance => {
   const effectiveOptions: InitOptions<T> = {
     load: "all",
+    returnEmptyString: true,
     ...options,
     // Prevent auto-init in the createInstance constructor.
     initAsync: true,

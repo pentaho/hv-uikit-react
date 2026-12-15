@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.0.3](https://github.com/pentaho/hv-uikit-react/compare/@pentaho/app-shell-shared@3.0.2...@pentaho/app-shell-shared@3.0.3) (2026-12-15)
+
+### Bug Fixes
+
+- **deps:** upgrade app shell to i18next 27 while preserving empty tra… ([#5328](https://github.com/pentaho/hv-uikit-react/issues/5328)) ([ce16616](https://github.com/pentaho/hv-uikit-react/commit/ce1661621002c1261ba664c9bc44704fa53087d3))
+
+**Note:** Version bump only for package @pentaho/app-shell-shared
+
 ## [3.0.2](https://github.com/pentaho/hv-uikit-react/compare/@pentaho/app-shell-shared@3.0.1...@pentaho/app-shell-shared@3.0.2) (2026-10-28)
 
 ### Reverts
