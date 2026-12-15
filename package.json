@@ -14,6 +14,7 @@
   },
   "license": "Apache-2.0",
   "scripts": {
+    "security:audit": "sh .github/security/audit.sh",
     "dev": "npm run dev -w apps/app",
     "doc": "storybook dev -p 6006",
     "nextra": "npm run dev -w apps/docs",
@@ -69,6 +70,7 @@
     "@vitest/coverage-v8": "^4.1.9",
     "@vitest/ui": "^4.1.9",
     "arquero": "^5.3.0",
+    "better-npm-audit": "^4.2.2",
     "chromatic": "^12.0.0",
     "clsx": "^2.0.0",
     "cpy-cli": "^5.0.0",

@@ -2,7 +2,7 @@ name: Security Scan
 
 # Audits what apps install from each supported major, every day, so a new advisory shows up without waiting for a
 # pull request. Schedules only run on the default branch, so this one scans the maintenance branch too.
-# Each branch is audited with its own script and its own accepted-advisories.json.
+# Each branch is audited with its own audit script and its own accepted advisories (.nsprc).
 on:
   schedule:
     - cron: "0 6 * * *" # daily at 06:00
@@ -31,17 +31,14 @@ jobs:
         with:
           ref: ${{ matrix.branch }}
 
-      - name: Install Node.js
+      - name: Install Dependencies
         uses: ./.github/actions/install-dependencies
-        with:
-          # the audit only reads package-lock.json
-          install: "false"
 
       - name: Security Audit
         id: audit
         run: |
           set -o pipefail
-          node .github/scripts/security/audit-published.mjs --level high 2>&1 | tee audit.md
+          npm run -s security:audit 2>&1 | tee audit.md
 
       - name: Find the open issue
         id: issue

@@ -21,7 +21,7 @@ dependencies and the private apps (docs, demos) never reach an app.
 
 - **Finding them.** Each pull request, the nightly run and a daily scan of both branches
   ([security.yml](.github/workflows/security.yml)) run
-  [audit-published.mjs](.github/scripts/security/audit-published.mjs). Pull requests and the nightly run fail at high
+  [audit.sh](.github/security/audit.sh) ([better-npm-audit](https://github.com/jeemok/better-npm-audit) on the libraries only). Pull requests and the nightly run fail at high
   and above; the daily scan opens an issue per branch while it fails. Releases only report, so an advisory nobody can
   fix yet doesn't hold back other fixes.
 - **Fixing them without breaking apps.** A security fix is a patch release that only widens ranges, e.g.
@@ -32,7 +32,7 @@ dependencies and the private apps (docs, demos) never reach an app.
   package's minimum in the plugin's `devDependencies` and commit it as `fix(app-shell-vite-plugin): …`, so the plugin
   is rebuilt and released with the fixed copy. Apps see no range change.
 - **Fixed only in a new major of the dependency.** When the fix can't ship without breaking apps, the advisory goes into
-  [accepted-advisories.json](.github/security/accepted-advisories.json) with the package, a reason and a review date
+  [.nsprc](.nsprc) with notes (the package and why) and an expiry date
   at most a year ahead, and the move lands in our next major. The audit reports it until that date and fails after.
 - **Exceptions.** In December 2026 both majors moved the App Shell packages to i18next 27 to fix GHSA-6jcc-5g8w-32mx,
   as no fixed version exists for 24 or 25. i18next 27 needs Node.js 22 or later.

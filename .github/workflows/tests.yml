@@ -46,14 +46,11 @@ jobs:
       - name: License Check
         run: npx license-compliance
 
-      - name: Test the security checks
-        run: node --test .github/scripts/security/*.test.mjs
-
       - name: Security Audit
         continue-on-error: ${{ inputs.audit == 'report' }}
         # only what reaches apps: the libraries under packages/ with their dependencies and peers.
-        # Blocks at high and above, except advisories in .github/security/accepted-advisories.json
-        run: node .github/scripts/security/audit-published.mjs --level high
+        # Blocks at high and above, except advisories accepted in .nsprc (see .github/security/audit.sh)
+        run: npm run security:audit
 
   test:
     name: Unit Tests

@@ -1,0 +1,7 @@
+{
+  "GHSA-x8j4-g9rr-8j87": {
+    "active": true,
+    "notes": "react-router: app-shell-vite-plugin bundles react-router-dom 6.30.6 for apps to share. The fix is only in react-router 7.18.3 and 6.30.6 is the last 6.x, so moving the bundle to 7 is a breaking change for apps (next major). Review by the expiry date.",
+    "expiry": "2027-02-20"
+  }
+}
