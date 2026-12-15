@@ -24,6 +24,8 @@ jobs:
     name: Tests
     uses: ./.github/workflows/tests.yml
     secrets: inherit
+    with:
+      audit: report
 
   visual-tests:
     name: Visual Tests
