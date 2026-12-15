@@ -45,15 +45,16 @@ jobs:
 
       - name: Find the open issue
         id: issue
-        if: always() && steps.audit.outcome != 'skipped'
+        if: always()
         run: |
           NUMBER=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
             --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
           echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
 
-      # one issue per branch, kept up to date while the audit fails, closed once it passes
+      # one issue per branch, kept up to date while the audit fails (or can't run), closed once it passes.
+      # Only after a successful lookup, so a failed lookup doesn't open a second issue
       - name: Open or update the issue
-        if: always() && steps.audit.outcome == 'failure'
+        if: always() && steps.audit.outcome != 'success' && steps.issue.outcome == 'success'
         env:
           NUMBER: ${{ steps.issue.outputs.number }}
         run: |
@@ -62,7 +63,7 @@ jobs:
             echo "Latest run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "How to handle it: [SECURITY.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/master/SECURITY.md)"
             echo
-            cat audit.md
+            cat audit.md 2>/dev/null || echo "The audit didn't run: see the run's log."
           } > body.md
           if [ -n "$NUMBER" ]; then
             gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file body.md

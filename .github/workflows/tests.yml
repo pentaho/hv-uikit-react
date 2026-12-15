@@ -3,6 +3,13 @@ name: Tests
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      audit:
+        description:
+          "block (default): the security audit fails the run. report: it only reports (releases, so an
+          advisory nobody can fix yet doesn't hold back other fixes; the daily Security Scan opens the issue)"
+        type: string
+        default: block
 
 jobs:
   checks:
@@ -43,6 +50,7 @@ jobs:
         run: node --test .github/scripts/security/*.test.mjs
 
       - name: Security Audit
+        continue-on-error: ${{ inputs.audit == 'report' }}
         # only what reaches apps: the libraries under packages/ with their dependencies and peers.
         # Blocks at high and above, except advisories in .github/security/accepted-advisories.json
         run: node .github/scripts/security/audit-published.mjs --level high
