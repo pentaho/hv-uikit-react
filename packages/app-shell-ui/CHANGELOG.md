@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.6.2](https://github.com/pentaho/hv-uikit-react/compare/@hitachivantara/app-shell-ui@2.6.1...@hitachivantara/app-shell-ui@2.6.2) (2026-12-15)
+
+### Bug Fixes
+
+* **deps:** upgrade app shell to i18next 27 while preserving empty translations [PPP-7685] ([#5325](https://github.com/pentaho/hv-uikit-react/issues/5325)) ([a443487](https://github.com/pentaho/hv-uikit-react/commit/a443487b94ca6e8e9aafceef02c8f0056a2a1627))
+
 ## [2.6.1](https://github.com/pentaho/hv-uikit-react/compare/@hitachivantara/app-shell-ui@2.6.0...@hitachivantara/app-shell-ui@2.6.1) (2026-10-28)
 
 **Note:** Version bump only for package @hitachivantara/app-shell-ui
