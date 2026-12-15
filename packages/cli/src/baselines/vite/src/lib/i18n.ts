@@ -18,6 +18,7 @@ i18nInstance
   // for all options read: https://www.i18next.com/overview/configuration-options
   .init<HttpBackendOptions>({
     fallbackLng: "en",
+    returnEmptyString: true,
     supportedLngs: ["en"],
     backend: {
       loadPath: "/locales/{{lng}}/{{ns}}.json",
