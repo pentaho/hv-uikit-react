@@ -15,10 +15,24 @@ on:
         default: default
 
 concurrency:
-  group: release
+  # one release at a time per branch (master and the maintenance branches release separately)
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
+  # schedules only run on the default branch: start the previous major's release from here, on the same days.
+  # A workflow_dispatch from GITHUB_TOKEN does start a run (other GITHUB_TOKEN events don't)
+  release-maintenance:
+    name: Start v6.x Release
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref v6.x
+
   tests:
     name: Tests
     uses: ./.github/workflows/tests.yml
@@ -34,11 +48,15 @@ jobs:
     needs: [tests, visual-tests]
     runs-on: ubuntu-latest
 
+    outputs:
+      core-released: ${{ steps.version.outputs.core-released }}
+
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CHECKOUT_REF: ${{ github.event.client_payload.ref }}
       RELEASE_TYPE: ${{ github.event.client_payload.type }}
       NPM_CONFIG_PROVENANCE: true
+      MODE: ${{ github.event.inputs.mode || 'default' }}
 
     permissions:
       contents: write
@@ -62,17 +80,35 @@ jobs:
         uses: ./.github/actions/install-dependencies
 
       - name: Check for package changes
-        run: npx lerna changed
+        id: changed
+        # `lerna changed` exits 1 when nothing changed: that's a release with nothing to do, not a failure.
+        # Any other error still fails. from-package publishes the committed versions, so it doesn't look at changes
+        run: |
+          if [ "$MODE" = "from-package" ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          elif OUTPUT=$(npx lerna changed 2>&1); then
+            echo "$OUTPUT"
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          elif grep -q "No changed packages found" <<< "$OUTPUT"; then
+            echo "$OUTPUT"
+            echo "::notice::No changed packages: nothing to release"
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$OUTPUT"
+            exit 1
+          fi
 
       - name: Set CURRENT_VERSION
+        if: steps.changed.outputs.any == 'true'
         run: |
           VERSION=v$(npm pkg get version --ws | sed -n 's/.*uikit-react-core": "\(.*\)".*/\1/p')
           echo "CURRENT_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Publish to NPM
         id: publish-npm
+        if: steps.changed.outputs.any == 'true'
         run: |
-          case "${{ github.event.inputs.mode || 'default' }}" in
+          case "$MODE" in
             graduate)
               npx lerna publish --conventional-commits --conventional-graduate --yes
               ;;
@@ -88,17 +124,21 @@ jobs:
 
       - name: Set NEW_VERSION
         id: version
-        # Outputs the NEW_VERSION if there is one, or exits otherwise
-        # We only tag+publish+notify if there a new core package version
+        if: steps.changed.outputs.any == 'true'
+        # The release tag, GitHub release and docs follow the core package's version, so they only happen when
+        # core has a new version. Other packages (e.g. an app-shell security fix) are already published by now
         run: |
           VERSION=v$(npm pkg get version --ws | sed -n 's/.*uikit-react-core": "\(.*\)".*/\1/p')
-          if [ "$CURRENT_VERSION" = "$VERSION" ] && [ "${{ github.event.inputs.mode || 'default' }}" != "from-package" ]; then
-            echo "No new uikit-react-core version to release. Exiting"
-            exit 1
+          if [ "$CURRENT_VERSION" = "$VERSION" ] && [ "$MODE" != "from-package" ]; then
+            echo "::notice::Published without a new uikit-react-core version: no release tag, GitHub release or docs"
+            echo "core-released=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "NEW_VERSION=$VERSION" >> "$GITHUB_ENV"
+            echo "core-released=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "NEW_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Tag Release
+        if: steps.version.outputs.core-released == 'true'
         run: |
           if git show-ref --tags --verify --quiet "refs/tags/$NEW_VERSION"; then
             echo "Tag $NEW_VERSION already exists, skipping"
@@ -108,6 +148,7 @@ jobs:
           fi
 
       - name: Create GitHub Release
+        if: steps.version.outputs.core-released == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -117,6 +158,7 @@ jobs:
   publish-documentation:
     name: Publish Documentation
     needs: [publish]
+    if: needs.publish.outputs.core-released == 'true'
     uses: ./.github/workflows/documentation.yml
     secrets: inherit
     with:
